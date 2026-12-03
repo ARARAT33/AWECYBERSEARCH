@@ -106,4 +106,8 @@ def check_update_tool() -> Finding:
 
 def run_local_checks(inventory: dict[str, object] | None = None) -> list[Finding]:
     """Execute bounded, read-only local checks."""
-    return [check_disk_space(), check_firewall(), check_update_tool()]
+    findings = [check_disk_space(), check_firewall(), check_update_tool()]
+    if __import__("platform").system().lower() == "linux":
+        from .server_checks import linux_server_checks
+        findings.extend(linux_server_checks())
+    return findings

@@ -53,8 +53,9 @@ On Windows, provide the exact files you want to monitor, such as application con
 ## Initial capabilities
 
 - OS, hostname, architecture, Python and privilege-context inventory.
-- Read-only firewall, disk-space and update-manager posture indicators where detectable.
+- Read-only firewall, disk-space, update-manager and conservative Linux SSH configuration posture indicators where detectable.
 - Selected-file SHA-256 integrity baselines and change detection.
+- Linux SSH configuration checks for explicitly enabled root login, password authentication and empty-password allowance.
 - Safe local checks with bounded subprocess calls and timeouts.
 - JSON report export.
 - Loopback-only dashboard and read-only scan endpoint.

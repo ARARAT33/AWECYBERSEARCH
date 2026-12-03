@@ -96,7 +96,38 @@
 - [ ] Implement read-only JSON endpoints and dashboard; validate Host header.
 - [ ] Run full test suite.
 
-### Task 5: CI, documentation and security review
+### Task 5: Selected-file integrity monitoring
+
+**Files:**
+- Create: src/awecybersearch/integrity.py
+- Create: tests/test_integrity.py
+
+**Interfaces:**
+- create_baseline(paths: Iterable[str | Path], destination: str | Path) -> int
+- verify_baseline(baseline: str | Path) -> list[Finding]
+
+- [ ] Test changed files, missing files, invalid schemas and output-path collision.
+- [ ] Verify tests fail before implementation.
+- [ ] Implement SHA-256 baselines for explicitly selected regular files only; cap file count and size; reject symlinks; write atomically.
+- [ ] Ensure baseline output cannot overwrite a monitored file and verify tests pass.
+
+### Task 6: Conservative Linux SSH hardening checks
+
+**Files:**
+- Create: src/awecybersearch/server_checks.py
+- Create: tests/test_server_checks.py
+- Modify: src/awecybersearch/checks.py
+
+**Interfaces:**
+- check_ssh_config(config_path: str | Path = "/etc/ssh/sshd_config") -> list[Finding]
+- linux_server_checks() -> list[Finding]
+
+- [ ] Test explicit weak global directives, Match block handling and missing configuration.
+- [ ] Verify tests fail before implementation.
+- [ ] Implement bounded read-only parsing; do not infer effective settings or included files.
+- [ ] Run full tests and review findings for false assurance.
+
+### Task 7: CI, documentation and security review
 
 **Files:**
 - Create: .github/workflows/tests.yml
