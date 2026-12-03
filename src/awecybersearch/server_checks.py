@@ -1,7 +1,9 @@
 """Conservative, read-only server configuration checks."""
 from __future__ import annotations
 
+import os
 import platform
+import stat
 from pathlib import Path
 
 from .models import Finding
@@ -37,6 +39,23 @@ def check_ssh_config(config_path: str | Path = "/etc/ssh/sshd_config") -> list[F
             values[key] = parts[1].lower()
 
     findings: list[Finding] = []
+    if os.name == "posix":
+        try:
+            permissions = path.stat().st_mode
+            if permissions & (stat.S_IWGRP | stat.S_IWOTH):
+                findings.append(Finding(
+                    "SSH-PERM-001", "medium", "SSH daemon configuration is group/world-writable",
+                    "The sshd_config file can be modified by a group member or any local user, which may allow unauthorized changes to SSH access policy.",
+                    "server-hardening", f"mode {stat.S_IMODE(permissions):04o} · {path}",
+                    "Restrict sshd_config write access to the system administrator (commonly mode 0644 or stricter) and verify ownership.",
+                ))
+        except OSError as exc:
+            findings.append(Finding(
+                "SSH-PERM-000", "info", "SSH configuration permissions unavailable",
+                "The scanner could not inspect the configuration file's permission bits.",
+                "server-hardening", f"{path}: {str(exc)[:200]}",
+                "Inspect file ownership and permissions with the operating system's tools.",
+            ))
     rules = (
         ("permitrootlogin", "yes", "SSH-ROOT-001", "high",
          "SSH permits direct root login",
