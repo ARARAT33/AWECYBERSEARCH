@@ -41,6 +41,10 @@ class LinuxNetworkSysctlTests(unittest.TestCase):
             "net/ipv4/ip_forward": "0",
             "net/ipv4/conf/all/accept_redirects": "0",
             "net/ipv4/conf/default/accept_redirects": "0",
+            "net/ipv4/conf/all/send_redirects": "0",
+            "net/ipv4/conf/all/rp_filter": "1",
+            "net/ipv4/tcp_syncookies": "1",
+            "net/ipv4/conf/all/log_martians": "1",
         })
         self.assertEqual(check_linux_network_sysctls(root), [])
 
