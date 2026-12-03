@@ -114,6 +114,38 @@ def check_linux_network_sysctls(sysctl_root: str | Path = "/proc/sys") -> list[F
             "New interfaces inherit a setting that accepts IPv4 ICMP redirect messages.",
             "Set the default interface policy to reject ICMP redirects unless a documented network design requires otherwise.",
         ),
+        (
+            "net/ipv4/conf/all/send_redirects",
+            "NET-SYSCTL-SENDREDIR-001",
+            "medium",
+            "IPv4 ICMP redirects may be sent",
+            "The kernel is configured to send ICMP redirect messages on interfaces; this is generally unnecessary on ordinary endpoints.",
+            "Disable sending redirects on endpoint systems unless the host has a documented routing role.",
+        ),
+        (
+            "net/ipv4/conf/all/rp_filter",
+            "NET-SYSCTL-RPF-001",
+            "low",
+            "IPv4 reverse-path filtering is disabled",
+            "The kernel does not enforce reverse-path source validation globally. Strict mode can disrupt asymmetric routing, so choose a mode appropriate to the network.",
+            "Consider loose or strict reverse-path filtering based on routing design; test before changing production systems.",
+        ),
+        (
+            "net/ipv4/tcp_syncookies",
+            "NET-SYSCTL-SYNCOOKIES-001",
+            "medium",
+            "TCP SYN cookies are disabled",
+            "TCP SYN cookies are disabled, reducing one kernel defense against SYN backlog exhaustion.",
+            "Enable TCP SYN cookies unless a documented compatibility requirement prevents it.",
+        ),
+        (
+            "net/ipv4/conf/all/log_martians",
+            "NET-SYSCTL-MARTIANS-001",
+            "info",
+            "Logging of suspicious IPv4 source addresses is disabled",
+            "The kernel is not configured to log certain impossible or suspicious IPv4 source routes at the global interface setting.",
+            "Consider enabling martian logging where operational log volume and privacy policy permit.",
+        ),
     )
     findings: list[Finding] = []
     for relative, finding_id, severity, title, description, remediation in checks:
