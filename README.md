@@ -4,7 +4,7 @@
 
 AWECYBERSEARCH is designed to run on the machine being protected. Its core has no cloud dependency, no telemetry, no paid API requirement, and no external AI requirement. Optional AI integrations are deliberately outside the trusted security boundary.
 
-> **Current status:** foundational implementation. The first release focuses on a safe local control plane, host inventory, read-only security posture checks, JSON reports, and a local dashboard. It is not yet an antivirus replacement, EDR, exploit framework, or certified security product.
+> **Current status:** early foundational implementation. The first release provides a local control plane, host inventory, read-only posture checks, JSON reports, a local dashboard, and selected-file integrity baselines. It is not an antivirus replacement, EDR, exploit framework, or certified security product.
 
 ## Principles
 
@@ -39,20 +39,32 @@ python -m awecybersearch.cli check
 python -m awecybersearch.cli serve
 ```
 
+## File integrity monitoring
+
+Create a baseline for explicitly selected files:
+
+```bash
+awecyber integrity-baseline --output baseline.json /etc/ssh/sshd_config
+awecyber integrity-check --baseline baseline.json
+```
+
+On Windows, provide the exact files you want to monitor, such as application configuration files. Baselines contain absolute paths, SHA-256 digests and sizes; the baseline file is stored with owner-only permissions on POSIX systems. The checker does not modify monitored files. Protect the baseline itself and store a trusted copy separately.
+
 ## Initial capabilities
 
-- OS, Python, hostname, privilege-context and basic host inventory.
-- Read-only firewall, disk-space, update-tool and remote-access posture indicators where detectable.
+- OS, hostname, architecture, Python and privilege-context inventory.
+- Read-only firewall, disk-space and update-manager posture indicators where detectable.
+- Selected-file SHA-256 integrity baselines and change detection.
 - Safe local checks with bounded subprocess calls and timeouts.
 - JSON report export.
-- Loopback-only dashboard and scan endpoint.
-- CLI for checks, reports and local dashboard.
+- Loopback-only dashboard and read-only scan endpoint.
+- CLI for checks, reports, dashboard and integrity monitoring.
 - Unit tests using only the Python standard library.
 
 ## Roadmap
 
 1. **Core foundation:** configuration, finding model, inventory, safe checks, reports, CLI and local dashboard.
-2. **Host protection:** file integrity baselines, process/service inventory, login/event-log adapters, quarantine workflow with explicit confirmation.
+2. **Host protection:** file integrity baselines, process/service inventory, event-log adapters, quarantine workflow with explicit confirmation.
 3. **Assessment:** authorized local network/service inventory, TLS and web configuration checks, dependency/CVE correlation using locally supplied feeds.
 4. **Response:** signed policy packs, approval gates, backups, reversible remediation and post-change verification.
 5. **Optional intelligence:** offline rule packs and optional user-configured AI providers.

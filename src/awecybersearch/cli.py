@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from .dashboard import create_server
+from .integrity import create_baseline, verify_baseline
 from .reporting import write_json_report
 from .scanner import run_scan
 
@@ -19,6 +20,11 @@ def build_parser() -> argparse.ArgumentParser:
     serve = sub.add_parser("serve", help="start the loopback-only dashboard")
     serve.add_argument("--host", default="127.0.0.1", help=argparse.SUPPRESS)
     serve.add_argument("--port", type=int, default=8765)
+    baseline = sub.add_parser("integrity-baseline", help="create a SHA-256 baseline for selected files")
+    baseline.add_argument("--output", required=True, metavar="FILE")
+    baseline.add_argument("paths", nargs="+", metavar="PATH")
+    verify = sub.add_parser("integrity-check", help="compare selected files with a saved baseline")
+    verify.add_argument("--baseline", required=True, metavar="FILE")
     return parser
 
 
@@ -49,6 +55,18 @@ def main(argv: list[str] | None = None) -> int:
         finally:
             server.server_close()
         return 0
+    if args.command == "integrity-baseline":
+        count = create_baseline(args.paths, args.output)
+        print(f"Saved SHA-256 baseline for {count} file(s): {Path(args.output).expanduser()}")
+        return 0
+    if args.command == "integrity-check":
+        findings = verify_baseline(args.baseline)
+        if not findings:
+            print("Integrity OK: all selected files match the baseline.")
+            return 0
+        for item in findings:
+            print(f"[{item.severity.upper()}] {item.title}: {item.evidence}")
+        return 1
     return 2
 
 
