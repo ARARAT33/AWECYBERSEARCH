@@ -37,6 +37,14 @@ class IntegrityTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify_baseline(baseline)
 
+    def test_baseline_output_must_not_overwrite_monitored_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "important.conf"
+            target.write_text("preserve-me", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                create_baseline([target], target)
+            self.assertEqual(target.read_text(encoding="utf-8"), "preserve-me")
+
 
 if __name__ == "__main__":
     unittest.main()
