@@ -55,7 +55,7 @@ On Windows, provide the exact files you want to monitor, such as application con
 - OS, hostname, architecture, Python and privilege-context inventory.
 - Read-only firewall, disk-space, update-manager and conservative Linux SSH configuration posture indicators where detectable.
 - Selected-file SHA-256 integrity baselines and change detection.
-- Linux SSH configuration checks for explicitly enabled root login, password authentication and empty-password allowance.
+- Linux SSH configuration checks for explicitly enabled root login, password authentication, empty-password allowance and unsafe group/world-writable sshd_config permissions.
 - Read-only Microsoft Defender status integration on Windows; it reports selected protection flags without changing Defender settings.
 - Passive local TCP listener inventory on Windows and Linux; wildcard-bound sockets are highlighted without probing remote systems.
 - Safe local checks with bounded subprocess calls and timeouts.
