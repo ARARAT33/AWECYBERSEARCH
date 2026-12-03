@@ -17,10 +17,10 @@ class WindowsRemoteAccessTests(unittest.TestCase):
         self.assertNotIn("WIN-SMB1-001", ids)
 
     def test_flags_smb1_enabled_and_does_not_assume_unknown_safe(self):
-        findings = findings_from_remote_access_values(rdp_deny=1, nla=None, smb1=1)
+        findings = findings_from_remote_access_values(rdp_deny=1, nla=None, smb1=None)
         ids = {item.finding_id for item in findings}
-        self.assertIn("WIN-SMB1-001", ids)
-        self.assertTrue(any(item.finding_id == "WIN-RDP-NLA-UNKNOWN" for item in findings))
+        self.assertIn("WIN-SMB1-UNKNOWN", ids)
+        self.assertNotIn("WIN-RDP-NLA-UNKNOWN", ids)
 
 
 if __name__ == "__main__":

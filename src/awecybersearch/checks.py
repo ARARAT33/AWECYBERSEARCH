@@ -140,4 +140,6 @@ def run_local_checks(inventory: dict[str, object] | None = None) -> list[Finding
     elif system == "windows":
         from .defender import check_windows_defender_status
         findings.extend(check_windows_defender_status())
+        from .windows_checks import check_windows_remote_access
+        findings.extend(check_windows_remote_access())
     return findings
