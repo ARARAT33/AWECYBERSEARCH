@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import re
 from pathlib import Path
 from typing import Sequence
 
@@ -61,10 +62,11 @@ def _linux_firewall_is_active(output: str) -> bool | None:
 
 
 def _windows_firewall_is_enabled(output: str) -> bool | None:
-    normalized = output.lower()
-    if "state off" in normalized:
+    states = re.findall(r"\\bstate\\s+(on|off)\\b", output, flags=re.IGNORECASE)
+    if any(state.lower() == "off" for state in states):
         return False
-    if "state on" in normalized:
+    # netsh 'allprofiles' must report Domain, Private and Public profiles.
+    if len(states) == 3 and all(state.lower() == "on" for state in states):
         return True
     return None
 
