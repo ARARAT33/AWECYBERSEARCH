@@ -45,7 +45,7 @@ def check_ssh_config(config_path: str | Path = "/etc/ssh/sshd_config") -> list[F
             if permissions & (stat.S_IWGRP | stat.S_IWOTH):
                 findings.append(Finding(
                     "SSH-PERM-001", "medium", "SSH daemon configuration is group/world-writable",
-                    "The sshd_config file can be modified by a group member or any local user, which may allow unauthorized changes to SSH access policy.",
+                    "The sshd_config file is group/world-writable and can be modified by a group member or any local user, which may allow unauthorized changes to SSH access policy.",
                     "server-hardening", f"mode {stat.S_IMODE(permissions):04o} · {path}",
                     "Restrict sshd_config write access to the system administrator (commonly mode 0644 or stricter) and verify ownership.",
                 ))
