@@ -48,7 +48,7 @@ awecyber integrity-baseline --output baseline.json /etc/ssh/sshd_config
 awecyber integrity-check --baseline baseline.json
 ```
 
-On Windows, provide the exact files you want to monitor, such as application configuration files. Baselines contain absolute paths, SHA-256 digests and sizes; the baseline file is stored with owner-only permissions on POSIX systems. The checker does not modify monitored files. Protect the baseline itself and store a trusted copy separately.
+On Windows, provide the exact files you want to monitor, such as application configuration files. Baselines contain absolute paths, SHA-256 digests and sizes; the baseline file is stored with owner-only permissions on POSIX systems. The checker does not modify monitored files and refuses to write the baseline over a monitored path. Protect the baseline itself and store a trusted copy separately.
 
 ## Initial capabilities
 
