@@ -59,6 +59,15 @@ def _linux_firewall_is_active(output: str) -> bool | None:
     return None
 
 
+def _windows_firewall_is_enabled(output: str) -> bool | None:
+    normalized = output.lower()
+    if "state off" in normalized:
+        return False
+    if "state on" in normalized:
+        return True
+    return None
+
+
 def check_firewall() -> Finding:
     system = __import__("platform").system().lower()
     candidates: list[list[str]] = []
@@ -75,14 +84,16 @@ def check_firewall() -> Finding:
             continue
         code, output = result
         normalized = output.lower()
-        if system == "windows" and "state on" in normalized:
-            return Finding("HOST-FW-001", "info", "Host firewall appears enabled",
-                "The Windows Defender Firewall reports enabled profiles.", "firewall",
-                output[:1000], "Keep firewall profiles enabled and review inbound rules.")
-        if system == "windows" and "state off" in normalized:
-            return Finding("HOST-FW-001", "high", "Host firewall reports disabled profile",
-                "At least one Windows firewall profile reports State OFF.", "firewall",
-                output[:1000], "Review the affected profile and enable the firewall.")
+        if system == "windows":
+            enabled = _windows_firewall_is_enabled(output)
+            if enabled is False:
+                return Finding("HOST-FW-001", "high", "Host firewall reports disabled profile",
+                    "At least one Windows firewall profile reports State OFF.", "firewall",
+                    output[:1000], "Review the affected profile and enable the firewall.")
+            if enabled is True:
+                return Finding("HOST-FW-001", "info", "Host firewall appears enabled",
+                    "The Windows Defender Firewall reports enabled profiles.", "firewall",
+                    output[:1000], "Keep firewall profiles enabled and review inbound rules.")
         if system == "linux":
             active = _linux_firewall_is_active(output)
             if active is True:
