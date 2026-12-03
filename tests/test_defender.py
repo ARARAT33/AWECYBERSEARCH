@@ -11,7 +11,7 @@ class DefenderStatusTests(unittest.TestCase):
             "RealTimeProtectionEnabled": False,
             "AntispywareEnabled": True,
         })
-        self.assertEqual(finding.severity, "medium")
+        self.assertEqual(finding.severity, "high")
         self.assertEqual(finding.finding_id, "DEFENDER-001")
 
     def test_reports_enabled_protection_without_claiming_full_security(self):
