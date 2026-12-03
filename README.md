@@ -57,6 +57,7 @@ On Windows, provide the exact files you want to monitor, such as application con
 - Selected-file SHA-256 integrity baselines and change detection.
 - Linux SSH configuration checks for explicitly enabled root login, password authentication and empty-password allowance.
 - Read-only Microsoft Defender status integration on Windows; it reports selected protection flags without changing Defender settings.
+- Passive local TCP listener inventory on Windows and Linux; wildcard-bound sockets are highlighted without probing remote systems.
 - Safe local checks with bounded subprocess calls and timeouts.
 - JSON report export.
 - Loopback-only dashboard and read-only scan endpoint.

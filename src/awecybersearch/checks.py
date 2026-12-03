@@ -45,7 +45,8 @@ def check_disk_space(root: str = "/") -> Finding:
     except OSError as exc:
         return Finding(
             "HOST-DISK-001", "info", "Disk space status unavailable",
-            "The scanner could not determine disk capacity.", "host", str(exc)[:300],
+            "The scanner could not determine disk capacity.",
+            "host", str(exc)[:300],
             "Check disk health and permissions using the operating system tools.",
         )
 
@@ -83,7 +84,6 @@ def check_firewall() -> Finding:
         if result is None:
             continue
         code, output = result
-        normalized = output.lower()
         if system == "windows":
             enabled = _windows_firewall_is_enabled(output)
             if enabled is False:
@@ -128,7 +128,8 @@ def check_update_tool() -> Finding:
 
 def run_local_checks(inventory: dict[str, object] | None = None) -> list[Finding]:
     """Execute bounded, read-only local checks."""
-    findings = [check_disk_space(), check_firewall(), check_update_tool()]
+    from .network_inventory import check_local_listeners
+    findings = [check_disk_space(), check_firewall(), check_update_tool(), check_local_listeners()]
     system = __import__("platform").system().lower()
     if system == "linux":
         from .server_checks import linux_server_checks
