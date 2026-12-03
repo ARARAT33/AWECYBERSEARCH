@@ -132,7 +132,8 @@ def run_local_checks(inventory: dict[str, object] | None = None) -> list[Finding
     """Execute bounded, read-only local checks."""
     from .network_inventory import check_local_listeners
     from .process_inventory import check_process_inventory
-    findings = [check_disk_space(), check_firewall(), check_update_tool(), check_local_listeners(), check_process_inventory()]
+    from .service_inventory import check_service_inventory
+    findings = [check_disk_space(), check_firewall(), check_update_tool(), check_local_listeners(), check_process_inventory(), check_service_inventory()]
     system = __import__("platform").system().lower()
     if system == "linux":
         from .server_checks import linux_server_checks
