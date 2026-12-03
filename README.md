@@ -56,6 +56,7 @@ On Windows, provide the exact files you want to monitor, such as application con
 - Read-only firewall, disk-space, update-manager and conservative Linux SSH configuration posture indicators where detectable.
 - Selected-file SHA-256 integrity baselines and change detection.
 - Linux SSH configuration checks for explicitly enabled root login, password authentication and empty-password allowance.
+- Read-only Microsoft Defender status integration on Windows; it reports selected protection flags without changing Defender settings.
 - Safe local checks with bounded subprocess calls and timeouts.
 - JSON report export.
 - Loopback-only dashboard and read-only scan endpoint.

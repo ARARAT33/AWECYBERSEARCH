@@ -127,7 +127,23 @@
 - [ ] Implement bounded read-only parsing; do not infer effective settings or included files.
 - [ ] Run full tests and review findings for false assurance.
 
-### Task 7: CI, documentation and security review
+### Task 7: Microsoft Defender status integration
+
+**Files:**
+- Create: src/awecybersearch/defender.py
+- Create: tests/test_defender.py
+- Modify: src/awecybersearch/checks.py
+
+**Interfaces:**
+- interpret_defender_status(status: dict[str, Any]) -> Finding
+- check_windows_defender_status() -> list[Finding]
+
+- [ ] Test disabled, enabled and unknown status fields.
+- [ ] Verify tests fail before implementation.
+- [ ] Query only the fixed Get-MpComputerStatus status fields; do not alter Defender configuration.
+- [ ] Run full tests and confirm unknown status is never presented as protected.
+
+### Task 8: CI, documentation and security review
 
 **Files:**
 - Create: .github/workflows/tests.yml
