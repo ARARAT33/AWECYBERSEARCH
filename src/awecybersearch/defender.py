@@ -18,10 +18,10 @@ def interpret_defender_status(status: dict[str, Any]) -> Finding:
     evidence = json.dumps({name: status.get(name) for name in _FIELDS}, sort_keys=True)
     if disabled:
         return Finding(
-            "DEFENDER-001", "high", "Microsoft Defender protection is not fully enabled",
-            "One or more core Microsoft Defender status flags are explicitly disabled. This may reduce endpoint protection.",
+            "DEFENDER-001", "medium", "Microsoft Defender is not reporting all protections enabled",
+            "One or more core Microsoft Defender status flags are explicitly disabled. This may be intentional when another registered antivirus product is active; the scanner cannot confirm that product's health.",
             "endpoint-protection", evidence,
-            "Review Microsoft Defender settings and organizational policy in Windows Security; do not disable other security controls.",
+            "Confirm that another endpoint protection product is actively protecting the device; otherwise review Microsoft Defender settings and organizational policy. Do not disable other security controls.",
         )
     if unknown:
         return Finding(
