@@ -62,7 +62,7 @@ def _linux_firewall_is_active(output: str) -> bool | None:
 
 
 def _windows_firewall_is_enabled(output: str) -> bool | None:
-    states = re.findall(r"\\bstate\\s+(on|off)\\b", output, flags=re.IGNORECASE)
+    states = re.findall(r"\bstate\s+(on|off)\b", output, flags=re.IGNORECASE)
     if any(state.lower() == "off" for state in states):
         return False
     # netsh 'allprofiles' must report Domain, Private and Public profiles.
