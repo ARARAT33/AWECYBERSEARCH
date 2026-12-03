@@ -18,7 +18,7 @@ class AuthenticationEventTests(unittest.TestCase):
         self.assertNotIn("alice", evidence)
 
     def test_windows_event_parser_counts_only_event_ids(self):
-        sample = "Event ID: 4625\nEvent ID: 4625\nEvent ID: 1102\nEvent ID: 4720"
+        sample = "\\n".join(["Event ID: 4625"] * 10 + ["Event ID: 1102", "Event ID: 4720"])
         findings = summarize_windows_security_events(sample)
         ids = {item.finding_id for item in findings}
         self.assertIn("WIN-EVENT-CLEAR-001", ids)
