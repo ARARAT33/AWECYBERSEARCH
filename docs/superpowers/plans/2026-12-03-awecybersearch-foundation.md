@@ -1,0 +1,112 @@
+# AWECYBERSEARCH Foundation Implementation Plan
+
+> **For agentic workers:** Native implementation in this session; tasks are ordered and independently verifiable.
+
+**Goal:** Ship a lightweight, local-only Windows/Linux security assessment foundation with CLI, JSON reports and loopback dashboard.
+
+**Architecture:** Python standard-library package with a domain model, read-only platform checks, report serializer and loopback HTTP control plane. No privileged service or remote management is introduced in this milestone.
+
+**Tech Stack:** Python 3.10+, unittest, http.server, argparse, subprocess (fixed allowlisted commands only), GitHub Actions.
+
+**Spec:** docs/superpowers/specs/2026-12-03-awecybersearch-design.md
+
+## Global Constraints
+- No runtime third-party dependencies.
+- Support Windows and Linux.
+- Bind dashboard only to 127.0.0.1.
+- No shell execution, dynamic command construction, or state-changing operations.
+- All subprocess calls have fixed argv, timeout, and bounded output.
+- Unknown security state must remain unknown.
+- No telemetry, cloud API, or required AI.
+
+## Review Focus
+- Non-loopback bind attempts must be rejected.
+- Missing platform utilities must produce unknown/informational findings rather than false assurance.
+- A command timeout or non-zero exit must not crash a scan.
+- Disk free-space calculations must handle zero/invalid totals safely.
+- Dashboard Host headers must reject untrusted hostnames.
+
+---
+
+### Task 1: Package and domain model
+
+**Files:**
+- Create: pyproject.toml
+- Create: src/awecybersearch/__init__.py
+- Create: src/awecybersearch/models.py
+- Test: tests/test_models.py
+
+**Interfaces:**
+- Finding.to_dict() -> dict[str, object]
+- ScanReport.to_dict() -> dict[str, object]
+
+- [ ] Add tests for severity validation, stable finding fields and report serialization.
+- [ ] Verify tests fail before implementation.
+- [ ] Implement immutable Finding and ScanReport dataclasses with UTC timestamps.
+- [ ] Run unittest discovery and verify green.
+
+### Task 2: Host inventory and read-only checks
+
+**Files:**
+- Create: src/awecybersearch/inventory.py
+- Create: src/awecybersearch/checks.py
+- Test: tests/test_checks.py
+
+**Interfaces:**
+- collect_inventory() -> dict[str, object]
+- run_local_checks(inventory: dict[str, object]) -> list[Finding]
+- _run_readonly(argv: list[str], timeout: float = 3.0) -> tuple[int, str] | None
+
+- [ ] Test disk threshold behavior and missing-tool/timeout handling.
+- [ ] Verify tests fail before implementation.
+- [ ] Implement inventory and fixed-argv read-only checks for firewall state and available update managers.
+- [ ] Run tests on Windows and Linux.
+
+### Task 3: Scan orchestration and reports
+
+**Files:**
+- Create: src/awecybersearch/scanner.py
+- Create: src/awecybersearch/reporting.py
+- Test: tests/test_scanner.py
+
+**Interfaces:**
+- run_scan() -> ScanReport
+- write_json_report(report: ScanReport, destination: pathlib.Path) -> None
+
+- [ ] Test scan includes inventory and findings; test JSON file output.
+- [ ] Verify tests fail before implementation.
+- [ ] Implement scan orchestration and safe JSON export.
+- [ ] Run full test suite.
+
+### Task 4: Local dashboard and CLI
+
+**Files:**
+- Create: src/awecybersearch/dashboard.py
+- Create: src/awecybersearch/cli.py
+- Create: src/awecybersearch/__main__.py
+- Test: tests/test_dashboard.py
+- Test: tests/test_cli.py
+
+**Interfaces:**
+- create_server(host: str, port: int) -> ThreadingHTTPServer
+- main(argv: list[str] | None = None) -> int
+
+- [ ] Test non-loopback bind rejection and route/CLI behavior.
+- [ ] Verify tests fail before implementation.
+- [ ] Implement read-only JSON endpoints and dashboard; validate Host header.
+- [ ] Run full test suite.
+
+### Task 5: CI, documentation and security review
+
+**Files:**
+- Create: .github/workflows/tests.yml
+- Create: SECURITY.md
+- Modify: README.md
+
+- [ ] Add Windows and Ubuntu CI matrix on Python 3.10, 3.11 and 3.12.
+- [ ] Document local-only boundary, safe usage and current limitations.
+- [ ] Verify workflow YAML, run tests, inspect all subprocess calls and bind defaults.
+- [ ] Record any platform-specific limitations honestly.
+
+## Coverage and follow-on milestones
+This foundation does not yet implement real-time malware detection, kernel-level monitoring, quarantine, exploit validation, CVE database synchronization, TLS/web scanners, remote agents or automated remediation. These are separate milestones and must preserve the same read-only-by-default and explicit-authorization boundaries.

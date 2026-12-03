@@ -1,0 +1,56 @@
+"""Command-line interface."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from .dashboard import create_server
+from .reporting import write_json_report
+from .scanner import run_scan
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="awecyber", description="Local-first defensive security tools")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("check", help="run read-only local security checks")
+    scan = sub.add_parser("scan", help="run checks and optionally export JSON")
+    scan.add_argument("--json", metavar="FILE", help="write report to JSON file")
+    serve = sub.add_parser("serve", help="start the loopback-only dashboard")
+    serve.add_argument("--host", default="127.0.0.1", help=argparse.SUPPRESS)
+    serve.add_argument("--port", type=int, default=8765)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    if args.command in {"check", "scan"}:
+        report = run_scan()
+        if args.command == "check":
+            print(f"Host: {report.host['hostname']} ({report.host['os_name']} {report.host['os_release']})")
+            for item in report.findings:
+                print(f"[{item.severity.upper()}] {item.title}: {item.evidence}")
+        else:
+            output = json.dumps(report.to_dict(), indent=2, ensure_ascii=False)
+            if args.json:
+                write_json_report(report, Path(args.json))
+                print(f"Report written to {Path(args.json).expanduser()}")
+            else:
+                print(output)
+        return 0
+    if args.command == "serve":
+        server = create_server(args.host, args.port)
+        print(f"AWECYBERSEARCH local dashboard: http://127.0.0.1:{server.server_port}")
+        print("Press Ctrl+C to stop. The dashboard is not exposed to your network.")
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.server_close()
+        return 0
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
