@@ -160,14 +160,20 @@ def check_linux_network_sysctls(sysctl_root: str | Path = "/proc/sys") -> list[F
                 "Inspect the corresponding sysctl value with the operating system's trusted tools.",
             ))
             continue
-        if raw not in {"0", "1"}:
+        allowed_values = {"0", "1", "2"} if finding_id == "NET-SYSCTL-RPF-001" else {"0", "1"}
+        if raw not in allowed_values:
             findings.append(Finding(
                 finding_id + "-UNKNOWN", "info", title + " status unknown",
                 "The kernel setting returned an unrecognized value; no conclusion can be made.",
                 "server-hardening", f"{path}: {raw[:80]}",
                 "Inspect the corresponding sysctl value with the operating system's trusted tools.",
             ))
-        elif raw == "1":
+        else:
+            risky_value = "0" if finding_id in {
+                "NET-SYSCTL-RPF-001", "NET-SYSCTL-SYNCOOKIES-001", "NET-SYSCTL-MARTIANS-001"
+            } else "1"
+            if raw != risky_value:
+                continue
             findings.append(Finding(
                 finding_id, severity, title, description,
                 "server-hardening", f"{relative}={raw}", remediation,
