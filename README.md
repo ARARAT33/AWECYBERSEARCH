@@ -59,6 +59,8 @@ On Windows, provide the exact files you want to monitor, such as application con
 - Read-only Linux network hardening audit for IPv4 forwarding and ICMP redirect acceptance; missing kernel settings are reported as unknown, not safe.
 - Read-only Microsoft Defender status integration on Windows; it reports selected protection flags without changing Defender settings.
 - Passive local TCP listener inventory on Windows and Linux; wildcard-bound sockets are highlighted without probing remote systems.
+- Privacy-conscious local process inventory on Windows and Linux; it records process IDs and names only, never command-line arguments or environment variables.
+- Expanded Linux kernel network posture checks for forwarding, ICMP redirects, reverse-path filtering, SYN cookies and martian logging.
 - Safe local checks with bounded subprocess calls and timeouts.
 - JSON report export.
 - Loopback-only dashboard and read-only scan endpoint.
