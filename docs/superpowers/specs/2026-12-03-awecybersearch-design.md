@@ -42,8 +42,10 @@ The selected approach is a lightweight hybrid local architecture. The initial co
 - Unknown platform state is reported as unknown, never as secure.
 - Remediation must later require explicit per-action approval, backup, rollback and verification.
 
-## Initial deliverable
-A runnable Python package with host inventory, disk/firewall/update-tool posture checks, finding model, JSON reports, CLI, loopback dashboard, unit tests and Windows/Linux CI. This is a secure foundation, not full endpoint protection. Antivirus/EDR, real-time file monitoring, malware signatures, CVE feeds and remote agents are later milestones.
+## Current implemented scope
+The foundation now also includes passive local TCP listener inventory, privacy-conscious process and service snapshots, Linux SSH and kernel network hardening checks, Windows RDP/NLA/SMBv1 posture checks, and privacy-preserving summaries of selected authentication events. These modules feed the same finding model and appear in CLI, JSON reports and the loopback dashboard. Process snapshots deliberately omit command-line arguments and environment variables; authentication-event reports omit raw messages, usernames and IP addresses.
+
+This remains a secure assessment foundation, not full endpoint protection. The process/service and authentication data are point-in-time snapshots, not continuous EDR monitoring. Antivirus replacement, kernel-level monitoring, real-time malware signatures, CVE feed synchronization, TLS/web scanning, remote agents and automated remediation are separate future milestones.
 
 ## Acceptance criteria
 - Runs on supported Windows and Linux with Python 3.10+ and no runtime third-party dependency.

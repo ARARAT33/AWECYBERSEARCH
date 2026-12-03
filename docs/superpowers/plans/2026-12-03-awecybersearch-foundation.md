@@ -155,5 +155,16 @@
 - [ ] Verify workflow YAML, run tests, inspect all subprocess calls and bind defaults.
 - [ ] Record any platform-specific limitations honestly.
 
+## Implemented extensions after the initial foundation
+The repository has since added the following read-only modules, integrated into the standard scan:
+- Passive local TCP listener inventory for Linux /proc tables and Windows netstat output.
+- Privacy-conscious process inventory (PID and process name only; no command-line arguments or environment variables).
+- Local service inventory through systemd and Windows Service Control Manager.
+- Linux SSH hardening checks for explicit weak directives and unsafe config-file permissions.
+- Linux kernel network posture checks for IPv4 forwarding, ICMP redirects, redirect sending, reverse-path filtering, SYN cookies and martian logging. Values are interpreted according to each setting's semantics; unknown values remain unknown.
+- Windows Remote Desktop, Network Level Authentication and SMBv1 registry posture checks.
+- Privacy-preserving authentication-event summaries from Linux auth logs and selected Windows Security event IDs. Raw messages, usernames and IP addresses are not copied into reports.
+- Unit tests for parsers and policy decisions; Windows/Linux CI matrix remains the acceptance gate.
+
 ## Coverage and follow-on milestones
-This foundation does not yet implement real-time malware detection, kernel-level monitoring, quarantine, exploit validation, CVE database synchronization, TLS/web scanners, remote agents or automated remediation. These are separate milestones and must preserve the same read-only-by-default and explicit-authorization boundaries.
+The platform still does not implement real-time malware detection, kernel-level monitoring, quarantine, exploit validation, CVE database synchronization, TLS/web scanners, remote agents or automated remediation. Process, service and authentication inventories are snapshots, not continuous EDR monitoring. These are separate milestones and must preserve the same read-only-by-default and explicit-authorization boundaries.
