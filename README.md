@@ -61,6 +61,7 @@ On Windows, provide the exact files you want to monitor, such as application con
 - Passive local TCP listener inventory on Windows and Linux; wildcard-bound sockets are highlighted without probing remote systems.
 - Privacy-conscious local process inventory on Windows and Linux; it records process IDs and names only, never command-line arguments or environment variables.
 - Read-only local service inventory for systemd and Windows Service Control Manager; it records service names and states without changing services.
+- Privacy-preserving authentication event summaries: Linux auth logs and selected Windows Security events are counted locally; usernames, IP addresses and raw event messages are not copied into reports.
 - Expanded Linux kernel network posture checks for forwarding, ICMP redirects, reverse-path filtering, SYN cookies and martian logging.
 - Read-only Windows Remote Desktop, Network Level Authentication and SMBv1 registry posture checks; unknown registry values are not treated as secure.
 - Safe local checks with bounded subprocess calls and timeouts.

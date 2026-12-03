@@ -138,9 +138,13 @@ def run_local_checks(inventory: dict[str, object] | None = None) -> list[Finding
     if system == "linux":
         from .server_checks import linux_server_checks
         findings.extend(linux_server_checks())
+        from .auth_events import linux_auth_event_checks
+        findings.extend(linux_auth_event_checks())
     elif system == "windows":
         from .defender import check_windows_defender_status
         findings.extend(check_windows_defender_status())
         from .windows_checks import check_windows_remote_access
         findings.extend(check_windows_remote_access())
+        from .auth_events import check_local_auth_events
+        findings.extend(check_local_auth_events())
     return findings
