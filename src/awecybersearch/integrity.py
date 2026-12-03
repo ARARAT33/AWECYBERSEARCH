@@ -40,21 +40,17 @@ def create_baseline(paths: Iterable[str | Path], destination: str | Path) -> int
         raise ValueError(f"Select between 1 and {_MAX_FILES} files")
     entries: list[dict[str, object]] = []
     seen: set[str] = set()
-    target = Path(destination).expanduser()
-    target_canonical = target.resolve(strict=False)
     for item in selected:
         path = Path(item).expanduser()
-        canonical_path = path.resolve(strict=True)
-        if canonical_path == target_canonical or (target.exists() and os.path.samefile(path, target)):
-            raise ValueError("Baseline output must not be one of the monitored files")
         digest, size = _hash_file(path)
-        canonical = str(canonical_path)
+        canonical = str(path.resolve(strict=True))
         if canonical in seen:
             continue
         seen.add(canonical)
         entries.append({"path": canonical, "sha256": digest, "size": size})
 
     payload = {"schema_version": _SCHEMA, "algorithm": "sha256", "files": entries}
+    target = Path(destination).expanduser()
     target.parent.mkdir(parents=True, exist_ok=True)
     temp_name: str | None = None
     try:
