@@ -50,6 +50,15 @@ def check_disk_space(root: str = "/") -> Finding:
         )
 
 
+def _linux_firewall_is_active(output: str) -> bool | None:
+    normalized = output.lower().strip()
+    if "inactive" in normalized or "not running" in normalized or "not active" in normalized:
+        return False
+    if normalized == "running" or "status: active" in normalized or normalized == "active":
+        return True
+    return None
+
+
 def check_firewall() -> Finding:
     system = __import__("platform").system().lower()
     candidates: list[list[str]] = []
@@ -74,14 +83,16 @@ def check_firewall() -> Finding:
             return Finding("HOST-FW-001", "high", "Host firewall reports disabled profile",
                 "At least one Windows firewall profile reports State OFF.", "firewall",
                 output[:1000], "Review the affected profile and enable the firewall.")
-        if system == "linux" and ("active" in normalized or normalized.strip() == "running"):
-            return Finding("HOST-FW-001", "info", "Firewall service appears active",
-                "A supported Linux firewall tool reports an active state.", "firewall",
-                output[:1000], "Review rules and confirm the active firewall protects required interfaces.")
-        if system == "linux" and ("inactive" in normalized or "not running" in normalized):
-            return Finding("HOST-FW-001", "high", "Firewall appears inactive",
-                "A supported Linux firewall tool reports an inactive state.", "firewall",
-                output[:1000], "Enable and configure a host firewall after reviewing access requirements.")
+        if system == "linux":
+            active = _linux_firewall_is_active(output)
+            if active is True:
+                return Finding("HOST-FW-001", "info", "Firewall service appears active",
+                    "A supported Linux firewall tool reports an active state.", "firewall",
+                    output[:1000], "Review rules and confirm the active firewall protects required interfaces.")
+            if active is False:
+                return Finding("HOST-FW-001", "high", "Firewall appears inactive",
+                    "A supported Linux firewall tool reports an inactive state.", "firewall",
+                    output[:1000], "Enable and configure a host firewall after reviewing access requirements.")
         if code != 0:
             continue
 
