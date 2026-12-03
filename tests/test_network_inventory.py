@@ -17,8 +17,8 @@ class NetworkInventoryTests(unittest.TestCase):
 """
         listeners = parse_linux_proc_net(sample, "tcp")
         self.assertEqual(listeners, [
-            Listener("127.0.0.1", 8080, "tcp"),
             Listener("0.0.0.0", 80, "tcp"),
+            Listener("127.0.0.1", 8080, "tcp"),
         ])
 
     def test_linux_tcp6_parser_decodes_wildcard(self):
