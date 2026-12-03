@@ -86,7 +86,64 @@ def check_ssh_config(config_path: str | Path = "/etc/ssh/sshd_config") -> list[F
     return findings
 
 
+def check_linux_network_sysctls(sysctl_root: str | Path = "/proc/sys") -> list[Finding]:
+    """Audit selected Linux network sysctls without changing kernel settings."""
+    root = Path(sysctl_root)
+    checks = (
+        (
+            "net/ipv4/ip_forward",
+            "NET-SYSCTL-FWD-001",
+            "medium",
+            "IPv4 packet forwarding is enabled",
+            "The kernel is configured to forward IPv4 packets. This may be intentional on routers, VPN gateways or container hosts, but increases the importance of strict firewall policy.",
+            "Disable IPv4 forwarding if this host is not intended to route traffic; otherwise review forwarding firewall rules and network segmentation.",
+        ),
+        (
+            "net/ipv4/conf/all/accept_redirects",
+            "NET-SYSCTL-REDIR-001",
+            "medium",
+            "IPv4 ICMP redirects are accepted",
+            "The kernel accepts IPv4 ICMP redirect messages on all interfaces, which can permit route changes based on network messages.",
+            "Disable ICMP redirect acceptance unless a documented network design requires it; review the default interface setting as well.",
+        ),
+        (
+            "net/ipv4/conf/default/accept_redirects",
+            "NET-SYSCTL-REDIR-001",
+            "medium",
+            "IPv4 ICMP redirects are accepted by default",
+            "New interfaces inherit a setting that accepts IPv4 ICMP redirect messages.",
+            "Set the default interface policy to reject ICMP redirects unless a documented network design requires otherwise.",
+        ),
+    )
+    findings: list[Finding] = []
+    for relative, finding_id, severity, title, description, remediation in checks:
+        path = root / relative
+        try:
+            raw = path.read_text(encoding="ascii").strip()
+        except OSError:
+            findings.append(Finding(
+                finding_id + "-UNKNOWN", "info", title + " status unknown",
+                "The scanner could not read this kernel setting; no safe-state conclusion can be made.",
+                "server-hardening", str(path),
+                "Inspect the corresponding sysctl value with the operating system's trusted tools.",
+            ))
+            continue
+        if raw not in {"0", "1"}:
+            findings.append(Finding(
+                finding_id + "-UNKNOWN", "info", title + " status unknown",
+                "The kernel setting returned an unrecognized value; no conclusion can be made.",
+                "server-hardening", f"{path}: {raw[:80]}",
+                "Inspect the corresponding sysctl value with the operating system's trusted tools.",
+            ))
+        elif raw == "1":
+            findings.append(Finding(
+                finding_id, severity, title, description,
+                "server-hardening", f"{relative}={raw}", remediation,
+            ))
+    return findings
+
+
 def linux_server_checks() -> list[Finding]:
     if platform.system().lower() != "linux":
         return []
-    return check_ssh_config()
+    return check_ssh_config() + check_linux_network_sysctls()
