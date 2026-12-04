@@ -50,6 +50,24 @@ class FleetStoreTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.store.publish_policy(actor,"device-001",envelope)
 
+    def test_device_token_rotation_invalidates_previous_token(self):
+        owner={"role":"owner","scopes":["*"]}
+        replacement="new-device-token-secret-that-is-long-enough-123"
+        self.store.rotate_device_token(owner,"device-001",replacement)
+        self.assertFalse(self.store.authenticate_device("device-001",self.token))
+        self.assertTrue(self.store.authenticate_device("device-001",replacement))
+
+    def test_device_can_be_reassigned_to_another_group(self):
+        owner={"role":"owner","scopes":["*"]}
+        self.store.move_device(owner,"device-001","group:green")
+        devices=self.store.list_devices(owner)
+        self.assertEqual(devices[0]["resource_scope"],"group:green")
+
+    def test_operator_cannot_move_device(self):
+        operator={"role":"operator","scopes":["group:blue"]}
+        with self.assertRaises(PermissionError):
+            self.store.move_device(operator,"device-001","group:green")
+
     def test_audit_log_is_written_for_management_changes(self):
         self.store.revoke_device({"role":"owner","scopes":["*"]},"device-001")
         events=self.store.list_audit_events({"role":"owner","scopes":["*"]})
