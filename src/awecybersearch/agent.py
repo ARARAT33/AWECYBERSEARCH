@@ -93,8 +93,10 @@ class AgentClient:
         return updated
 
 
-def load_offline_state(device_id: str, cache_path: str, agent_key: bytes) -> AgentState:
+def load_offline_state(
+    device_id: str, cache_path: str, agent_key: bytes,
+    groups: tuple[str, ...] = (), platform: str | None = None,
+) -> AgentState:
     policy = load_policy_cache(cache_path, agent_key)
-    if device_id not in policy["selector"]["device_ids"]:
-        raise ValueError("cached policy does not select this device")
-    return AgentState(device_id, policy["version"], policy, connected=False)
+    initial = AgentState(device_id, 0, None, connected=False, groups=groups, platform=platform)
+    return apply_policy_snapshot(initial, policy)
