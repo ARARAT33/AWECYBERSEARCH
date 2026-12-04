@@ -2,7 +2,7 @@
 
 **Local-first cybersecurity, defensive monitoring, and authorized security assessment for Windows and Linux.**
 
-AWECYBERSEARCH is designed to run on the machine being protected. Its core has no cloud dependency, no telemetry, no paid API requirement, and no external AI requirement. Optional AI integrations are deliberately outside the trusted security boundary.
+AWECYBERSEARCH is designed to run on the machine being protected. **The owner chooses and controls the deployment model**: local-only (default), a server the owner operates, or a cloud account/provider selected and operated by that owner. AWECYBERSEARCH does not assign a vendor cloud, require an OpenAI/AWE-hosted control plane, or send telemetry by default. Optional AI integrations are deliberately outside the trusted security boundary.
 
 > **Current status:** early development. The repository now includes local Windows/Linux assessment modules plus initial fleet-management foundations: signed declarative policies, scoped RBAC, offline policy cache, HTTPS agent transport, and an integration registry. A production cloud control plane, secure enrollment UI, persistent device database, native service installers and production connector adapters are not yet complete. It is not an antivirus replacement, EDR, exploit framework, or certified security product.
 
@@ -84,11 +84,11 @@ The first fleet-control primitives are present:
 - Integration registry and typed read-only connector contract for Windows/Linux endpoints, AWS/Azure/GCP, HTTPS websites, PostgreSQL/MySQL/SQL Server, Entra ID, Microsoft 365 and Google Workspace.
 - Owner-defined detection rules can be embedded in signed endpoint policies and evaluated locally with bounded conditions and safe operators; no executable rules, arbitrary expressions or regex execution.
 
-The integration registry is currently a catalog and safety boundary, not a complete set of provider API adapters. The controller API can be started with the controller command; it is loopback-only and must sit behind a properly configured HTTPS reverse proxy for remote use. The agent client is a protocol foundation, not yet an installed background service; owner web sign-in/MFA, enrollment UI, device service installers and production key protection remain unfinished. See [Fleet Control Architecture](docs/fleet-control-architecture.md).
+Deployment ownership is explicit: `local` requires no controller or network service; `self_hosted` points to infrastructure operated by the owner; `user_managed_cloud` points only to a cloud endpoint chosen and operated by the owner. There is no default cloud URL, vendor account, mandatory cloud login, or background telemetry. `awecyber deployment init --mode local` writes a private local configuration; remote modes require an explicit HTTPS controller URL. The user can keep every endpoint fully local and disconnected.\n\nThe integration registry is currently a catalog and safety boundary, not a complete set of provider API adapters. The controller API can be started with the controller command; it is loopback-only and must sit behind a properly configured HTTPS reverse proxy for remote use. The agent client is a protocol foundation, not yet an installed background service; owner web sign-in/MFA, enrollment UI, device service installers and production key protection remain unfinished. See [Fleet Control Architecture](docs/fleet-control-architecture.md).
 
 ## Roadmap
 
-1. Fleet control plane: owner identity, MFA integration, device enrollment/revocation, groups, persistent database and audit log.
+1. Owner-controlled fleet control plane: local owner console, optional self-hosted or owner-selected cloud controller, MFA integration, device enrollment/revocation, groups, persistent database and audit log.
 2. Endpoint agent: Windows and Linux services, per-device identity, policy refresh, offline cache and signed updates.
 3. Provider integrations: AWS/Azure/GCP, web apps, databases, Entra ID, Microsoft 365 and Google Workspace.
 4. Security operations: CVE/OSV correlation, TLS/web/database audits, incident timelines and approval-gated reversible remediation.
@@ -98,7 +98,7 @@ See [the design](docs/superpowers/specs/2026-12-03-awecybersearch-design.md) and
 
 ## Safety
 
-Run only on systems you own or are explicitly authorized to assess. The initial scanner performs local, read-only posture checks. Do not expose the dashboard to a network; remote access is intentionally not implemented in this foundation. Findings are advisory and must be reviewed by an administrator.
+Run only on systems you own or are explicitly authorized to assess. The initial scanner performs local, read-only posture checks. Do not expose the dashboard to a network. Remote fleet access is optional and must use infrastructure and TLS termination explicitly configured by the owner. Findings are advisory and must be reviewed by an administrator.
 
 ## License
 
