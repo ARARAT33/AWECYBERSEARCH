@@ -1,5 +1,5 @@
 import unittest
-from awecybersearch.agent import AgentState, apply_policy_snapshot, should_sync, validate_server_url
+from awecybersearch.agent import AgentState, apply_policy_snapshot, should_sync, validate_server_url, load_offline_state
 class AgentTests(unittest.TestCase):
     def test_snapshot_applies_for_matching_device(self):
         state=AgentState(device_id="device-001",policy_version=0,policy=None,connected=False)
