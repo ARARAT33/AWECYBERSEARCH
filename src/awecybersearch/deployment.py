@@ -33,10 +33,10 @@ def validate_config(config: Any) -> dict[str, Any]:
     allowed = {"schema_version", "mode", "controller_url", "sync_interval_seconds", "telemetry", "external_ai"}
     if set(config) != allowed:
         raise DeploymentConfigError("configuration contains missing or unknown fields")
-    if config["schema_version"] != SCHEMA_VERSION:
+    if isinstance(config["schema_version"], bool) or config["schema_version"] != SCHEMA_VERSION:
         raise DeploymentConfigError("unsupported configuration schema version")
     mode = config["mode"]
-    if mode not in MODES:
+    if not isinstance(mode, str) or mode not in MODES:
         raise DeploymentConfigError("mode must be local, self_hosted, or user_managed_cloud")
     endpoint = config["controller_url"]
     if mode == "local":
@@ -45,11 +45,15 @@ def validate_config(config: Any) -> dict[str, Any]:
     else:
         if not isinstance(endpoint, str) or len(endpoint) > 2048:
             raise DeploymentConfigError("remote mode requires the owner's controller URL")
-        parsed = urlsplit(endpoint)
-        if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.fragment:
-            raise DeploymentConfigError("controller URL must be HTTPS without credentials or fragments")
-        if parsed.query:
-            raise DeploymentConfigError("controller URL must not contain query parameters")
+        try:
+            parsed = urlsplit(endpoint)
+            valid_endpoint = (parsed.scheme == "https" and bool(parsed.hostname)
+                              and parsed.username is None and parsed.password is None
+                              and not parsed.fragment and not parsed.query)
+        except ValueError:
+            valid_endpoint = False
+        if not valid_endpoint:
+            raise DeploymentConfigError("controller URL must be HTTPS without credentials, query parameters, or fragments")
     interval = config["sync_interval_seconds"]
     if isinstance(interval, bool) or not isinstance(interval, int) or not 60 <= interval <= 604800:
         raise DeploymentConfigError("sync interval must be between 60 and 604800 seconds")
