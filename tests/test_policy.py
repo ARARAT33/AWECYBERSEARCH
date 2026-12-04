@@ -10,9 +10,9 @@ class PolicyTests(unittest.TestCase):
           "issued_at":now.isoformat(),"expires_at":(now+timedelta(days=2)).isoformat(),
           "selector":{"device_ids":["device-001"],"groups":["workstations"],"platforms":["windows","linux"]},
           "scope":{"domains":["example.org"],"cidrs":["10.20.0.0/16"],"database_ids":["db-prod-01"],"cloud_account_ids":[],"office_tenant_ids":[]},
-          "modules":{"host_audit":True,"file_integrity":True,"web_audit":False,"database_audit":True},
-          "controls":{"scan_interval_seconds":3600,"offline_grace_seconds":604800},
-          "approvals":{"remediation_required":True,"remote_admin_required":True}}
+          "modules":{"host_audit":True,"file_integrity":True,"web_audit":False,"database_audit":True,"cloud_audit":False,"office_audit":False,"identity_audit":False,"network_audit":True},
+          "controls":{"scan_interval_seconds":3600,"offline_grace_seconds":604800,"max_targets_per_scan":100},
+          "approvals":{"remediation_required":True,"remote_admin_required":True,"policy_change_requires_owner":True}}
     def test_sign_verify(self):
         self.assertEqual(verify_signed_policy(create_signed_policy(self.policy,self.key),self.key)["policy_id"],"baseline-prod")
     def test_tampering_fails(self):
