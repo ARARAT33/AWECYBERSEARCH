@@ -42,7 +42,7 @@ Authorization is deny-by-default. A role never overrides resource scope. Assign 
 | Office | Microsoft 365, Google Workspace | Read-only tenant audit |
 
 Every adapter must publish its permission manifest, required credentials, resource scope, data collected, rate limits and supported operations. The connector contract currently validates manifests and requests; provider-specific API clients remain to be implemented.
-Custom detection rules use a fixed JSON schema, a small operator allowlist and signed rule packs. Rule packs cannot execute code, commands, regex expressions or scripts. Secrets belong in OS key stores or a dedicated secret manager, never in policy JSON or logs.
+Custom detection rules can travel inside the signed device policy, so a controller can distribute the same versioned rule set to selected devices or groups. They use a fixed JSON schema and a small operator allowlist. Rule packs cannot execute code, commands, regex expressions or scripts. The generic rule engine is implemented; wiring every platform event source into it remains a follow-up. Secrets belong in OS key stores or a dedicated secret manager, never in policy JSON or logs.
 
 ## Office and organization administration
 Future office-management capabilities are provider-native and permission-bound:

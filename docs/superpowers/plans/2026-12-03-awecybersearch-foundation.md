@@ -174,6 +174,7 @@ The repository now contains a first fleet-management foundation:
 - SQLite device registry with hashed device tokens, enrollment, revocation, token rotation, group reassignment, monotonic policy publication and immutable audit records.
 - Loopback-only controller API for authenticated devices to retrieve signed policy; CLI command starts the local controller.
 - Typed read-only connector manifest contract and metadata for endpoint, cloud, web, database, identity and office integration families.
+- Signed custom detection rules can be embedded in signed endpoint policies and evaluated locally by a bounded rule engine.
 
 Still not complete: production owner web console, MFA/OIDC integration, one-time enrollment UI, OS-protected key provisioning, Windows/Linux background-service installers, mutual TLS, secure agent auto-update, full provider API adapters, approval UI, and deployment infrastructure. The current API is a loopback service and requires a TLS reverse proxy for remote access.
 

@@ -82,7 +82,7 @@ The first fleet-control primitives are present:
 - Loopback-only controller API endpoint for enrolled agents to retrieve their signed policy; it does not expose an arbitrary command or remote terminal interface.
 - HTTPS agent transport that verifies signed policy responses and caches only verified policy snapshots; offline cache use is limited by the signed policy's explicit offline grace.
 - Integration registry and typed read-only connector contract for Windows/Linux endpoints, AWS/Azure/GCP, HTTPS websites, PostgreSQL/MySQL/SQL Server, Entra ID, Microsoft 365 and Google Workspace.
-- Signed declarative detection-rule packs with bounded conditions, safe operators and local rule evaluation; no executable rules, arbitrary expressions or regex execution.
+- Owner-defined detection rules can be embedded in signed endpoint policies and evaluated locally with bounded conditions and safe operators; no executable rules, arbitrary expressions or regex execution.
 
 The integration registry is currently a catalog and safety boundary, not a complete set of provider API adapters. The controller API can be started with the controller command; it is loopback-only and must sit behind a properly configured HTTPS reverse proxy for remote use. The agent client is a protocol foundation, not yet an installed background service; owner web sign-in/MFA, enrollment UI, device service installers and production key protection remain unfinished. See [Fleet Control Architecture](docs/fleet-control-architecture.md).
 
