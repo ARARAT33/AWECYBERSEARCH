@@ -1,0 +1,36 @@
+import unittest
+from datetime import datetime, timedelta, timezone
+from awecybersearch.policy import PolicyError, create_signed_policy, verify_signed_policy, validate_policy, save_policy_cache, load_policy_cache
+
+class PolicyTests(unittest.TestCase):
+    def setUp(self):
+        now=datetime.now(timezone.utc)
+        self.key=b"per-agent-secret-that-is-at-least-32-bytes"
+        self.policy={"schema_version":"1.0","policy_id":"baseline-prod","version":1,
+          "issued_at":now.isoformat(),"expires_at":(now+timedelta(days=2)).isoformat(),
+          "selector":{"device_ids":["device-001"],"groups":["workstations"],"platforms":["windows","linux"]},
+          "scope":{"domains":["example.org"],"cidrs":["10.20.0.0/16"],"database_ids":["db-prod-01"]},
+          "modules":{"host_audit":True,"file_integrity":True,"web_audit":False,"database_audit":True},
+          "controls":{"scan_interval_seconds":3600,"offline_grace_seconds":604800},
+          "approvals":{"remediation_required":True,"remote_admin_required":True}}
+    def test_sign_verify(self):
+        self.assertEqual(verify_signed_policy(create_signed_policy(self.policy,self.key),self.key)["policy_id"],"baseline-prod")
+    def test_tampering_fails(self):
+        e=create_signed_policy(self.policy,self.key);e["policy"]["scope"]["domains"]=["attacker.invalid"]
+        with self.assertRaises(PolicyError): verify_signed_policy(e,self.key)
+    def test_expired_fails(self):
+        p=dict(self.policy);p["expires_at"]=(datetime.now(timezone.utc)-timedelta(days=1)).isoformat()
+        with self.assertRaises(PolicyError): verify_signed_policy(create_signed_policy(p,self.key),self.key)
+    def test_unknown_fields_rejected(self):
+        p=dict(self.policy);p["extra"]="not-allowed"
+        with self.assertRaises(PolicyError): validate_policy(p)
+    def test_unbounded_scope_rejected(self):
+        p=dict(self.policy);p["scope"]={"domains":["*"],"cidrs":["0.0.0.0/0"],"database_ids":[]}
+        with self.assertRaises(PolicyError): validate_policy(p)
+    def test_cached_policy_verified(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            f=Path(d)/"policy.json";save_policy_cache(create_signed_policy(self.policy,self.key),f)
+            self.assertEqual(load_policy_cache(f,self.key)["version"],1)
+if __name__=="__main__": unittest.main()
