@@ -61,7 +61,7 @@ class AgentClient:
         self.agent_key = agent_key
         self.timeout = timeout
 
-    def fetch_policy(self) -> dict[str, Any]:
+    def _fetch_envelope(self) -> dict[str, Any]:
         request = Request(
             f"{self.server_url}/v1/agent/{self.device_id}/policy",
             headers={"Authorization": f"Bearer {self.enrollment_token}", "Accept": "application/json"},
@@ -73,16 +73,16 @@ class AgentClient:
             payload = response.read(262145)
         if len(payload) > 262144:
             raise RuntimeError("controller policy response exceeds size limit")
-        envelope = json.loads(payload.decode("utf-8"))
-        return verify_signed_policy(envelope, self.agent_key)
+        return json.loads(payload.decode("utf-8"))
+
+    def fetch_policy(self) -> dict[str, Any]:
+        return verify_signed_policy(self._fetch_envelope(), self.agent_key)
 
     def sync(self, state: AgentState, cache_path: str) -> AgentState:
-        policy = self.fetch_policy()
+        envelope = self._fetch_envelope()
+        policy = verify_signed_policy(envelope, self.agent_key)
         updated = apply_policy_snapshot(state, policy)
-        # Cache only after signature, expiry, target and monotonic-version checks pass.
-        envelope = {"policy": policy, "signature_algorithm": "HMAC-SHA256"}
-        # Re-signing is deliberately not attempted here. The transport's verified
-        # envelope is cached by callers that retain it; this method updates state only.
+        save_policy_cache(envelope, cache_path)
         return updated
 
 

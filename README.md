@@ -4,7 +4,7 @@
 
 AWECYBERSEARCH is designed to run on the machine being protected. Its core has no cloud dependency, no telemetry, no paid API requirement, and no external AI requirement. Optional AI integrations are deliberately outside the trusted security boundary.
 
-> **Current status:** early foundational implementation. The first release provides a local control plane, host inventory, read-only posture checks, JSON reports, a local dashboard, and selected-file integrity baselines. It is not an antivirus replacement, EDR, exploit framework, or certified security product.
+> **Current status:** early development. The repository now includes local Windows/Linux assessment modules plus initial fleet-management foundations: signed declarative policies, scoped RBAC, offline policy cache, HTTPS agent transport, and an integration registry. A production cloud control plane, secure enrollment UI, persistent device database, native service installers and production connector adapters are not yet complete. It is not an antivirus replacement, EDR, exploit framework, or certified security product.
 
 ## Principles
 
@@ -70,13 +70,24 @@ On Windows, provide the exact files you want to monitor, such as application con
 - CLI for checks, reports, dashboard and integrity monitoring.
 - Unit tests using only the Python standard library.
 
+## Fleet control and integrations
+
+The first fleet-control primitives are present:
+- Signed HMAC-SHA256 declarative policy packs with strict schema validation, expiry, monotonic versions and atomic local cache writes. Use a unique random key per device; never reuse one fleet-wide key.
+- Offline-first endpoint state: a device can retain its last valid cached policy while disconnected. Expired policies are rejected.
+- Scoped role-based access: owner, administrator, operator, security analyst, auditor and viewer roles with deny-by-default permissions.
+- HTTPS agent transport that verifies signed policy responses and caches only verified policy snapshots.
+- Integration registry for Windows/Linux endpoints, AWS/Azure/GCP, HTTPS websites, PostgreSQL/MySQL/SQL Server, Entra ID, Microsoft 365 and Google Workspace.
+
+The registry is currently a catalog and safety boundary, not a complete set of provider API adapters. The agent client is a protocol foundation, not yet an installed background service. See [Fleet Control Architecture](docs/fleet-control-architecture.md).
+
 ## Roadmap
 
-1. **Core foundation:** configuration, finding model, inventory, safe checks, reports, CLI and local dashboard.
-2. **Host protection:** file integrity baselines, process/service inventory, event-log adapters, quarantine workflow with explicit confirmation.
-3. **Assessment:** authorized local network/service inventory, TLS and web configuration checks, dependency/CVE correlation using locally supplied feeds.
-4. **Response:** signed policy packs, approval gates, backups, reversible remediation and post-change verification.
-5. **Optional intelligence:** offline rule packs and optional user-configured AI providers.
+1. Fleet control plane: owner identity, MFA integration, device enrollment/revocation, groups, persistent database and audit log.
+2. Endpoint agent: Windows and Linux services, per-device identity, policy refresh, offline cache and signed updates.
+3. Provider integrations: AWS/Azure/GCP, web apps, databases, Entra ID, Microsoft 365 and Google Workspace.
+4. Security operations: CVE/OSV correlation, TLS/web/database audits, incident timelines and approval-gated reversible remediation.
+5. Office administration: tenant/user/group/device inventory, access reviews, policy assignment and compliance reporting.
 
 See [the design](docs/superpowers/specs/2026-12-03-awecybersearch-design.md) and [the implementation plan](docs/superpowers/plans/2026-12-03-awecybersearch-foundation.md).
 

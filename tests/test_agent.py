@@ -13,6 +13,27 @@ class AgentTests(unittest.TestCase):
         with self.assertRaises(ValueError): apply_policy_snapshot(state,{"policy_id":"x","version":2,"selector":{"device_ids":["device-001"]}})
     def test_offline_sync_interval(self):
         self.assertFalse(should_sync(100,110,60));self.assertTrue(should_sync(100,170,60))
+    def test_offline_state_loads_cached_policy(self):
+        import tempfile
+        from datetime import datetime, timedelta, timezone
+        from pathlib import Path
+        from awecybersearch.policy import create_signed_policy, save_policy_cache
+        key=b"per-agent-secret-that-is-at-least-32-bytes"
+        now=datetime.now(timezone.utc)
+        policy={"schema_version":"1.0","policy_id":"baseline","version":1,
+          "issued_at":now.isoformat(),"expires_at":(now+timedelta(days=1)).isoformat(),
+          "selector":{"device_ids":["device-001"],"groups":[],"platforms":["windows"]},
+          "scope":{"domains":[],"cidrs":[],"database_ids":[],"cloud_account_ids":[],"office_tenant_ids":[]},
+          "modules":{"host_audit":True,"file_integrity":False,"web_audit":False,"database_audit":False,"cloud_audit":False,"office_audit":False,"identity_audit":False,"network_audit":False},
+          "controls":{"scan_interval_seconds":3600,"offline_grace_seconds":86400,"max_targets_per_scan":100},
+          "approvals":{"remediation_required":True,"remote_admin_required":True,"policy_change_requires_owner":True}}
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/"policy.json"
+            save_policy_cache(create_signed_policy(policy,key),path)
+            cached=load_offline_state("device-001",str(path),key)
+            self.assertFalse(cached.connected)
+            self.assertEqual(cached.policy_version,1)
+
     def test_server_requires_https(self):
         validate_server_url("https://security.example.org")
         with self.assertRaises(ValueError): validate_server_url("http://security.example.org")
