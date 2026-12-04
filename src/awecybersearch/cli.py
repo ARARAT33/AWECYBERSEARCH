@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 
 from .dashboard import create_server
+from .controller_api import create_controller_server
+from .fleet_store import FleetStore
 from .integrity import create_baseline, verify_baseline
 from .reporting import write_json_report
 from .scanner import run_scan
@@ -20,6 +22,9 @@ def build_parser() -> argparse.ArgumentParser:
     serve = sub.add_parser("serve", help="start the loopback-only dashboard")
     serve.add_argument("--host", default="127.0.0.1", help=argparse.SUPPRESS)
     serve.add_argument("--port", type=int, default=8765)
+    controller = sub.add_parser("controller", help="start the loopback-only fleet policy controller API")
+    controller.add_argument("--database", default="awecyber-fleet.db", metavar="FILE")
+    controller.add_argument("--port", type=int, default=8766)
     baseline = sub.add_parser("integrity-baseline", help="create a SHA-256 baseline for selected files")
     baseline.add_argument("--output", required=True, metavar="FILE")
     baseline.add_argument("paths", nargs="+", metavar="PATH")
@@ -54,6 +59,19 @@ def main(argv: list[str] | None = None) -> int:
             pass
         finally:
             server.server_close()
+        return 0
+    if args.command == "controller":
+        store = FleetStore(args.database)
+        server = create_controller_server(store, "127.0.0.1", args.port)
+        print(f"AWECYBERSEARCH controller API: http://127.0.0.1:{server.server_port}")
+        print("Loopback only. Remote agents require a TLS reverse proxy; do not expose this port publicly.")
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.server_close()
+            store.close()
         return 0
     if args.command == "integrity-baseline":
         count = create_baseline(args.paths, args.output)

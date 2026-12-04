@@ -28,6 +28,8 @@ python -m pip install -e .
 awecyber check
 awecyber scan --json report.json
 awecyber serve
+# Start the local fleet policy API (separate process)
+awecyber controller --database awecyber-fleet.db
 ```
 
 Open the URL printed by `awecyber serve` (default `http://127.0.0.1:8765`).
@@ -81,7 +83,7 @@ The first fleet-control primitives are present:
 - HTTPS agent transport that verifies signed policy responses and caches only verified policy snapshots; offline cache use is limited by the signed policy's explicit offline grace.
 - Integration registry for Windows/Linux endpoints, AWS/Azure/GCP, HTTPS websites, PostgreSQL/MySQL/SQL Server, Entra ID, Microsoft 365 and Google Workspace.
 
-The integration registry is currently a catalog and safety boundary, not a complete set of provider API adapters. The controller API is loopback-only and must sit behind a properly configured HTTPS reverse proxy for remote use. The agent client is a protocol foundation, not yet an installed background service; owner web sign-in/MFA, enrollment UI, device service installers and production key protection remain unfinished. See [Fleet Control Architecture](docs/fleet-control-architecture.md).
+The integration registry is currently a catalog and safety boundary, not a complete set of provider API adapters. The controller API can be started with the controller command; it is loopback-only and must sit behind a properly configured HTTPS reverse proxy for remote use. The agent client is a protocol foundation, not yet an installed background service; owner web sign-in/MFA, enrollment UI, device service installers and production key protection remain unfinished. See [Fleet Control Architecture](docs/fleet-control-architecture.md).
 
 ## Roadmap
 
