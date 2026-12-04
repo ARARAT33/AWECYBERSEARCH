@@ -9,7 +9,7 @@ class FleetStoreTests(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory()
         self.store=FleetStore(Path(self.temp.name)/"fleet.db")
         self.token="device-enrollment-secret-token-0123456789"
-        self.store.register_device("device-001","group:blue","windows",self.token)
+        self.store.register_device({"role":"owner","scopes":["*"]},"device-001","group:blue","windows",self.token)
 
     def tearDown(self):
         self.store.close()
@@ -26,7 +26,7 @@ class FleetStoreTests(unittest.TestCase):
 
     def test_policy_requires_matching_device_and_increasing_version(self):
         actor={"role":"owner","scopes":["*"]}
-        envelope={"policy":{"policy_id":"baseline","version":2,"selector":{"device_ids":["device-001"]}},"signature":"signed","signature_algorithm":"HMAC-SHA256"}
+        envelope={"policy":{"policy_id":"baseline","version":2,"selector":{"device_ids":["device-001"]}},"signature":"a"*64,"signature_algorithm":"HMAC-SHA256"}
         self.store.publish_policy(actor,"device-001",envelope)
         self.assertEqual(self.store.get_policy("device-001",self.token),envelope)
         with self.assertRaises(FleetError):
