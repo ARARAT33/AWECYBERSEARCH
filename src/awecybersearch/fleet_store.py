@@ -10,7 +10,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from .rbac import authorize
+from .rbac import authorize, ROLES
 from .policy import validate_policy, PolicyError
 
 
@@ -45,6 +45,12 @@ class FleetStore:
             policy_json TEXT,
             policy_version INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+        );
+        CREATE TABLE IF NOT EXISTS user_roles (
+            subject_id TEXT PRIMARY KEY,
+            role TEXT NOT NULL,
+            scopes_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
         );
         CREATE TABLE IF NOT EXISTS audit_events (
             event_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -171,6 +177,46 @@ class FleetStore:
                 continue
             result.append(dict(row))
         return result
+
+    def assign_user_role(self, actor: dict[str, Any], subject_id: str, role: str, scopes: list[str]) -> None:
+        authorize(actor, "role:write", "fleet:all")
+        if not isinstance(subject_id, str) or not re.fullmatch(r"[A-Za-z0-9._:@-]{1,160}", subject_id):
+            raise FleetError("invalid identity subject")
+        if role not in ROLES:
+            raise FleetError("unknown role")
+        if not isinstance(scopes, list) or not scopes or any(not isinstance(item, str) or not item for item in scopes):
+            raise FleetError("at least one explicit resource scope is required")
+        if role == "owner":
+            if subject_id != actor.get("subject_id") or scopes != ["*"]:
+                raise PermissionError("owner authority cannot be delegated to another identity")
+        elif "*" in scopes:
+            raise FleetError("wildcard scope is reserved for the owner")
+        if len(set(scopes)) != len(scopes) or len(scopes) > 256:
+            raise FleetError("invalid or duplicate resource scopes")
+        encoded = json.dumps(scopes, separators=(",", ":"))
+        with self.connection:
+            self.connection.execute(
+                "INSERT INTO user_roles(subject_id,role,scopes_json) VALUES(?,?,?) "
+                "ON CONFLICT(subject_id) DO UPDATE SET role=excluded.role,scopes_json=excluded.scopes_json,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
+                (subject_id, role, encoded),
+            )
+            self._audit("user.role_assigned", actor["role"], subject_id, "identity:" + subject_id)
+
+    def get_user_assignment(self, subject_id: str) -> dict[str, Any] | None:
+        row = self.connection.execute(
+            "SELECT subject_id,role,scopes_json,updated_at FROM user_roles WHERE subject_id=?",
+            (subject_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        return {"subject_id": row["subject_id"], "role": row["role"],
+                "scopes": json.loads(row["scopes_json"]), "updated_at": row["updated_at"]}
+
+    def authorize_subject(self, subject_id: str, action: str, resource_scope: str) -> None:
+        assignment = self.get_user_assignment(subject_id)
+        if assignment is None:
+            raise PermissionError("identity has no assigned role")
+        authorize(assignment, action, resource_scope)
 
     def list_audit_events(self, actor: dict[str, Any], limit: int = 100) -> list[dict[str, Any]]:
         authorize(actor, "audit:read", "fleet:all")
