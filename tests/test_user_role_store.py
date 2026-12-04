@@ -23,6 +23,14 @@ class UserRoleStoreTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.store.assign_user_role({"role":"administrator","scopes":["*"]},"analyst-1","security_analyst",["group:blue"])
 
+    def test_scoped_auditor_sees_only_assigned_group_events(self):
+        self.store.register_device(self.owner,"device-001","group:blue","windows","token-for-device-0000000000000000")
+        self.store.register_device(self.owner,"device-002","group:red","linux","token-for-device-1111111111111111")
+        auditor={"role":"auditor","scopes":["group:blue"]}
+        events=self.store.list_audit_events(auditor)
+        self.assertTrue(events)
+        self.assertTrue(all(event["resource_scope"]=="group:blue" for event in events))
+
     def test_owner_role_cannot_be_granted_to_another_identity(self):
         with self.assertRaises(PermissionError):
             self.store.assign_user_role(self.owner,"second-owner","owner",["*"])

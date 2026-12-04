@@ -246,11 +246,19 @@ class FleetStore:
         authorize(assignment, action, resource_scope)
 
     def list_audit_events(self, actor: dict[str, Any], limit: int = 100) -> list[dict[str, Any]]:
-        authorize(actor, "audit:read", "fleet:all")
         if not isinstance(limit, int) or not 1 <= limit <= 1000:
             raise FleetError("audit limit must be between 1 and 1000")
         rows = self.connection.execute(
             "SELECT event_id,action,actor_role,resource_id,resource_scope,created_at FROM audit_events ORDER BY event_id DESC LIMIT ?",
-            (limit,),
+            (min(limit * 10, 10000),),
         ).fetchall()
-        return [dict(row) for row in rows]
+        result = []
+        for row in rows:
+            try:
+                authorize(actor, "audit:read", row["resource_scope"])
+            except PermissionError:
+                continue
+            result.append(dict(row))
+            if len(result) >= limit:
+                break
+        return result
