@@ -41,7 +41,8 @@ Authorization is deny-by-default. A role never overrides resource scope. Assign 
 | Identity | Microsoft Entra ID | Read-only directory audit |
 | Office | Microsoft 365, Google Workspace | Read-only tenant audit |
 
-Every adapter must publish its permission manifest, required credentials, resource scope, data collected, rate limits and supported operations. Secrets belong in OS key stores or a dedicated secret manager, never in policy JSON or logs.
+Every adapter must publish its permission manifest, required credentials, resource scope, data collected, rate limits and supported operations. The connector contract currently validates manifests and requests; provider-specific API clients remain to be implemented.
+Custom detection rules use a fixed JSON schema, a small operator allowlist and signed rule packs. Rule packs cannot execute code, commands, regex expressions or scripts. Secrets belong in OS key stores or a dedicated secret manager, never in policy JSON or logs.
 
 ## Office and organization administration
 Future office-management capabilities are provider-native and permission-bound:
