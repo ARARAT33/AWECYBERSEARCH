@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from awecybersearch.fleet_store import FleetStore, FleetError
 
@@ -10,6 +11,17 @@ class FleetStoreTests(unittest.TestCase):
         self.store=FleetStore(Path(self.temp.name)/"fleet.db")
         self.token="device-enrollment-secret-token-0123456789"
         self.store.register_device({"role":"owner","scopes":["*"]},"device-001","group:blue","windows",self.token)
+
+    def policy_envelope(self, version):
+        now=datetime.now(timezone.utc)
+        policy={"schema_version":"1.0","policy_id":"baseline","version":version,
+          "issued_at":now.isoformat(),"expires_at":(now+timedelta(days=5)).isoformat(),
+          "selector":{"device_ids":["device-001"],"groups":[],"platforms":["windows"]},
+          "scope":{"domains":[],"cidrs":[],"database_ids":[],"cloud_account_ids":[],"office_tenant_ids":[]},
+          "modules":{"host_audit":True,"file_integrity":False,"web_audit":False,"database_audit":False,"cloud_audit":False,"office_audit":False,"identity_audit":False,"network_audit":False},
+          "controls":{"scan_interval_seconds":3600,"offline_grace_seconds":86400,"max_targets_per_scan":100},
+          "approvals":{"remediation_required":True,"remote_admin_required":True,"policy_change_requires_owner":True}}
+        return {"policy":policy,"signature":"a"*64,"signature_algorithm":"HMAC-SHA256"}
 
     def tearDown(self):
         self.store.close()
@@ -26,7 +38,7 @@ class FleetStoreTests(unittest.TestCase):
 
     def test_policy_requires_matching_device_and_increasing_version(self):
         actor={"role":"owner","scopes":["*"]}
-        envelope={"policy":{"policy_id":"baseline","version":2,"selector":{"device_ids":["device-001"]}},"signature":"a"*64,"signature_algorithm":"HMAC-SHA256"}
+        envelope=self.policy_envelope(2)
         self.store.publish_policy(actor,"device-001",envelope)
         self.assertEqual(self.store.get_policy("device-001",self.token),envelope)
         with self.assertRaises(FleetError):
