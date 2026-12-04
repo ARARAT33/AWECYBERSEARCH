@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .dashboard import create_server
 from .controller_api import create_controller_server
+from .deployment import load_config, write_config
 from .fleet_store import FleetStore
 from .integrity import create_baseline, verify_baseline
 from .reporting import write_json_report
@@ -25,6 +26,12 @@ def build_parser() -> argparse.ArgumentParser:
     controller = sub.add_parser("controller", help="start the loopback-only fleet policy controller API")
     controller.add_argument("--database", default="awecyber-fleet.db", metavar="FILE")
     controller.add_argument("--port", type=int, default=8766)
+    deployment = sub.add_parser("deployment", help="view or initialize owner-controlled deployment settings")
+    deployment.add_argument("action", choices=("init", "show"))
+    deployment.add_argument("--config", default="awecyber.json", metavar="FILE")
+    deployment.add_argument("--mode", choices=("local", "self_hosted", "user_managed_cloud"), default="local")
+    deployment.add_argument("--controller-url", default=None, metavar="HTTPS_URL")
+    deployment.add_argument("--sync-interval", type=int, default=300, metavar="SECONDS")
     baseline = sub.add_parser("integrity-baseline", help="create a SHA-256 baseline for selected files")
     baseline.add_argument("--output", required=True, metavar="FILE")
     baseline.add_argument("paths", nargs="+", metavar="PATH")
@@ -49,6 +56,14 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print(output)
         return 0
+    if args.command == "deployment":
+        if args.action == "init":
+            path = write_config(args.config, mode=args.mode, controller_url=args.controller_url,
+                                sync_interval_seconds=args.sync_interval)
+            print(f"Saved owner-controlled deployment settings: {path}")
+        else:
+            print(json.dumps(load_config(args.config), indent=2, ensure_ascii=False))
+        return 0
     if args.command == "serve":
         server = create_server(args.host, args.port)
         print(f"AWECYBERSEARCH local dashboard: http://127.0.0.1:{server.server_port}")
@@ -64,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
         store = FleetStore(args.database)
         server = create_controller_server(store, "127.0.0.1", args.port)
         print(f"AWECYBERSEARCH controller API: http://127.0.0.1:{server.server_port}")
-        print("Loopback only. Remote agents require a TLS reverse proxy; do not expose this port publicly.")
+        print("Loopback only. Remote agents require an owner-configured TLS reverse proxy; do not expose this port publicly.")
         try:
             server.serve_forever()
         except KeyboardInterrupt:
