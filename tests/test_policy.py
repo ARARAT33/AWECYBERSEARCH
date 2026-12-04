@@ -18,9 +18,18 @@ class PolicyTests(unittest.TestCase):
     def test_tampering_fails(self):
         e=create_signed_policy(self.policy,self.key);e["policy"]["scope"]["domains"]=["attacker.invalid"]
         with self.assertRaises(PolicyError): verify_signed_policy(e,self.key)
-    def test_expired_fails(self):
-        p=dict(self.policy);p["expires_at"]=(datetime.now(timezone.utc)-timedelta(days=1)).isoformat()
-        with self.assertRaises(PolicyError): verify_signed_policy(create_signed_policy(p,self.key),self.key)
+    def test_expired_policy_rejected_online(self):
+        envelope=create_signed_policy(self.policy,self.key)
+        future=datetime.now(timezone.utc)+timedelta(days=3)
+        with self.assertRaises(PolicyError): verify_signed_policy(envelope,self.key,now=future)
+
+    def test_offline_grace_allows_last_signed_policy_temporarily(self):
+        envelope=create_signed_policy(self.policy,self.key)
+        within_grace=datetime.now(timezone.utc)+timedelta(days=2, hours=12)
+        beyond_grace=datetime.now(timezone.utc)+timedelta(days=10)
+        self.assertEqual(verify_signed_policy(envelope,self.key,now=within_grace,allow_expired_grace=True)["version"],1)
+        with self.assertRaises(PolicyError):
+            verify_signed_policy(envelope,self.key,now=beyond_grace,allow_expired_grace=True)
     def test_unknown_fields_rejected(self):
         p=dict(self.policy);p["extra"]="not-allowed"
         with self.assertRaises(PolicyError): validate_policy(p)

@@ -56,7 +56,7 @@ def _string_list(value: object, field: str, maximum: int = 256) -> list[str]:
     return value
 
 
-def validate_policy(policy: object, now: datetime | None = None) -> dict[str, Any]:
+def validate_policy(policy: object, now: datetime | None = None, allow_expired_grace: bool = False) -> dict[str, Any]:
     if not isinstance(policy, dict) or set(policy) != _ALLOWED_TOP:
         raise PolicyError("policy fields do not match the supported schema")
     if policy["schema_version"] != "1.0":
@@ -71,7 +71,11 @@ def validate_policy(policy: object, now: datetime | None = None) -> dict[str, An
     if current.tzinfo is None:
         raise PolicyError("validation clock must be timezone-aware")
     if expires <= current.astimezone(timezone.utc):
-        raise PolicyError("policy has expired")
+        controls_for_grace = policy.get("controls", {}) if isinstance(policy, dict) else {}
+        grace = controls_for_grace.get("offline_grace_seconds", 0) if isinstance(controls_for_grace, dict) else 0
+        if (not allow_expired_grace or not isinstance(grace, int) or isinstance(grace, bool)
+                or (current.astimezone(timezone.utc) - expires).total_seconds() > grace):
+            raise PolicyError("policy has expired or its offline grace has elapsed")
     if issued > current.astimezone(timezone.utc):
         raise PolicyError("policy issue time is in the future")
     if expires <= issued or (expires - issued).total_seconds() > 366 * 86400:
@@ -135,14 +139,14 @@ def create_signed_policy(policy: dict[str, Any], agent_key: bytes) -> dict[str, 
     return {"policy": validated, "signature": signature, "signature_algorithm": "HMAC-SHA256"}
 
 
-def verify_signed_policy(envelope: object, agent_key: bytes, now: datetime | None = None) -> dict[str, Any]:
+def verify_signed_policy(envelope: object, agent_key: bytes, now: datetime | None = None, allow_expired_grace: bool = False) -> dict[str, Any]:
     if not isinstance(agent_key, bytes) or len(agent_key) < 32:
         raise PolicyError("agent signing key must contain at least 32 bytes")
     if not isinstance(envelope, dict) or set(envelope) != {"policy", "signature", "signature_algorithm"}:
         raise PolicyError("invalid signed policy envelope")
     if envelope["signature_algorithm"] != "HMAC-SHA256" or not isinstance(envelope["signature"], str):
         raise PolicyError("unsupported signature envelope")
-    policy = validate_policy(envelope["policy"], now=now)
+    policy = validate_policy(envelope["policy"], now=now, allow_expired_grace=allow_expired_grace)
     expected = hmac.new(agent_key, _canonical(policy), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected, envelope["signature"]):
         raise PolicyError("policy signature verification failed")
@@ -185,4 +189,4 @@ def load_policy_cache(source: str | Path, agent_key: bytes, now: datetime | None
         envelope = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise PolicyError("policy cache cannot be read") from exc
-    return verify_signed_policy(envelope, agent_key, now=now)
+    return verify_signed_policy(envelope, agent_key, now=now, allow_expired_grace=True)
