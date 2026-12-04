@@ -96,11 +96,27 @@ def validate_rule_pack(pack: object) -> dict[str, Any]:
             if condition["operator"] not in OPERATORS:
                 raise RuleError("unsupported condition operator")
             value = condition["value"]
-            if condition["operator"] == "exists":
+            operator = condition["operator"]
+            if operator == "exists":
                 if type(value) is not bool:
                     raise RuleError("exists operator requires a boolean")
-            elif not isinstance(value, (str, int, float, bool, list)) or isinstance(value, list) and len(value) > 100:
-                raise RuleError("condition value is outside supported types or size")
+            elif operator == "startswith" and not isinstance(value, str):
+                raise RuleError("startswith requires a string value")
+            elif operator == "contains" and not isinstance(value, str):
+                raise RuleError("contains requires a string value")
+            elif operator in {"gt", "gte", "lt", "lte"} and (
+                isinstance(value, bool) or not isinstance(value, (int, float))
+            ):
+                raise RuleError("numeric comparisons require a numeric value")
+            elif operator == "in" and (
+                not isinstance(value, list) or len(value) > 100
+                or any(isinstance(item, (dict, list)) for item in value)
+            ):
+                raise RuleError("in requires a bounded list of scalar values")
+            elif operator in {"eq", "neq"} and (
+                not isinstance(value, (str, int, float, bool)) or isinstance(value, float) and not __import__("math").isfinite(value)
+            ):
+                raise RuleError("comparison value must be a finite scalar")
     encoded = _canonical(pack)
     if len(encoded) > 524288:
         raise RuleError("rule pack exceeds maximum size")
