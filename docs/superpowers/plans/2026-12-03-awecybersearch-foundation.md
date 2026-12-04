@@ -166,5 +166,16 @@ The repository has since added the following read-only modules, integrated into 
 - Privacy-preserving authentication-event summaries from Linux auth logs and selected Windows Security event IDs. Raw messages, usernames and IP addresses are not copied into reports.
 - Unit tests for parsers and policy decisions; Windows/Linux CI matrix remains the acceptance gate.
 
+## Fleet management milestone additions
+The repository now contains a first fleet-management foundation:
+- Strict signed declarative policies with per-device HMAC-SHA256 verification, bounded scopes, expiry, version monotonicity and atomic cache writes.
+- Explicit offline grace for a last-known-good policy, device/group/platform selectors and HTTPS-only agent transport.
+- Deny-by-default RBAC with owner, administrator, operator, security analyst, auditor and viewer roles; owner-controlled scoped role assignments.
+- SQLite device registry with hashed device tokens, enrollment, revocation, token rotation, group reassignment, monotonic policy publication and immutable audit records.
+- Loopback-only controller API for authenticated devices to retrieve signed policy; CLI command starts the local controller.
+- Typed read-only connector manifest contract and metadata for endpoint, cloud, web, database, identity and office integration families.
+
+Still not complete: production owner web console, MFA/OIDC integration, one-time enrollment UI, OS-protected key provisioning, Windows/Linux background-service installers, mutual TLS, secure agent auto-update, full provider API adapters, approval UI, and deployment infrastructure. The current API is a loopback service and requires a TLS reverse proxy for remote access.
+
 ## Coverage and follow-on milestones
 The platform still does not implement real-time malware detection, kernel-level monitoring, quarantine, exploit validation, CVE database synchronization, TLS/web scanners, remote agents or automated remediation. Process, service and authentication inventories are snapshots, not continuous EDR monitoring. These are separate milestones and must preserve the same read-only-by-default and explicit-authorization boundaries.
