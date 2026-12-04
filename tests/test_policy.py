@@ -33,6 +33,17 @@ class PolicyTests(unittest.TestCase):
     def test_unknown_fields_rejected(self):
         p=dict(self.policy);p["extra"]="not-allowed"
         with self.assertRaises(PolicyError): validate_policy(p)
+    def test_policy_can_carry_signed_custom_detection_rules(self):
+        rule={"rule_id":"AUTH-FAILED-01","name":"Repeated failed logins","source":"auth_event","match":"all",
+          "conditions":[{"field":"failed_count","operator":"gte","value":10}],
+          "severity":"medium","category":"identity","description":"Repeated failed logins observed",
+          "remediation":"Review authentication events."}
+        policy=dict(self.policy);policy["rules"]=[rule]
+        signed=create_signed_policy(policy,self.key)
+        verified=verify_signed_policy(signed,self.key)
+        from awecybersearch.rules import RuleEngine
+        self.assertEqual(len(RuleEngine.from_policy(verified).evaluate("auth_event",{"failed_count":12})),1)
+
     def test_unbounded_scope_rejected(self):
         p=dict(self.policy);p["scope"]={"domains":["*"],"cidrs":["0.0.0.0/0"],"database_ids":[]}
         with self.assertRaises(PolicyError): validate_policy(p)

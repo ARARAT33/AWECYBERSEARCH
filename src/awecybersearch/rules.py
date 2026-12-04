@@ -144,6 +144,10 @@ def verify_signed_rule_pack(envelope: object, signing_key: bytes) -> dict[str, A
 
 
 class RuleEngine:
+    @classmethod
+    def from_policy(cls, policy: dict[str, Any]) -> "RuleEngine":
+        return cls(policy.get("rules", []))
+
     def __init__(self, rules: list[dict[str, Any]]):
         self.rules = []
         for rule in rules:

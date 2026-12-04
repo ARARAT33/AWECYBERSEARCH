@@ -57,7 +57,7 @@ def _string_list(value: object, field: str, maximum: int = 256) -> list[str]:
 
 
 def validate_policy(policy: object, now: datetime | None = None, allow_expired_grace: bool = False) -> dict[str, Any]:
-    if not isinstance(policy, dict) or set(policy) != _ALLOWED_TOP:
+    if not isinstance(policy, dict) or set(policy) not in {_ALLOWED_TOP, _ALLOWED_TOP | {"rules"}}:
         raise PolicyError("policy fields do not match the supported schema")
     if policy["schema_version"] != "1.0":
         raise PolicyError("unsupported policy schema version")
@@ -125,6 +125,16 @@ def validate_policy(policy: object, now: datetime | None = None, allow_expired_g
     approvals = policy["approvals"]
     if not isinstance(approvals, dict) or set(approvals) != _ALLOWED_APPROVALS or any(type(v) is not bool for v in approvals.values()):
         raise PolicyError("invalid approval controls")
+    if "rules" in policy:
+        from .rules import validate_rule_pack, RuleError
+        try:
+            validate_rule_pack({
+                "schema_version": "1.0", "pack_id": policy["policy_id"],
+                "version": policy["version"], "expires_at": "2999-01-01T00:00:00+00:00",
+                "rules": policy["rules"],
+            })
+        except RuleError as exc:
+            raise PolicyError("embedded detection rules are invalid") from exc
     encoded = _canonical(policy)
     if len(encoded) > MAX_POLICY_BYTES:
         raise PolicyError("policy exceeds maximum size")
