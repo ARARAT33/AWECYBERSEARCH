@@ -28,6 +28,12 @@ class RuleEngineTests(unittest.TestCase):
     def test_executable_rule_content_is_rejected(self):
         invalid=dict(self.rule);invalid["command"]="arbitrary"
         with self.assertRaises(RuleError): validate_rule_pack({**self.pack,"rules":[invalid]})
+    def test_malformed_non_string_operators_and_sources_are_rejected_cleanly(self):
+        invalid=dict(self.rule);invalid["source"]=["auth_event"]
+        with self.assertRaises(RuleError): validate_rule_pack({**self.pack,"rules":[invalid]})
+        invalid=dict(self.rule);invalid["conditions"]=[{"field":"count","operator":["gte"],"value":10}]
+        with self.assertRaises(RuleError): validate_rule_pack({**self.pack,"rules":[invalid]})
+
     def test_operator_value_types_are_validated(self):
         invalid=dict(self.rule)
         invalid["conditions"]=[{"field":"count","operator":"gt","value":"many"}]

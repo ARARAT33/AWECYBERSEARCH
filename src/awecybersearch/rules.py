@@ -80,7 +80,9 @@ def validate_rule_pack(pack: object) -> dict[str, Any]:
         if not isinstance(rule_id, str) or not re.fullmatch(r"[A-Z0-9][A-Z0-9._-]{1,63}", rule_id) or rule_id in seen:
             raise RuleError("invalid or duplicate rule ID")
         seen.add(rule_id)
-        if rule["source"] not in SOURCES or rule["severity"] not in SEVERITIES or rule["match"] not in {"all", "any"}:
+        if (not isinstance(rule["source"], str) or not isinstance(rule["severity"], str)
+                or not isinstance(rule["match"], str) or rule["source"] not in SOURCES
+                or rule["severity"] not in SEVERITIES or rule["match"] not in {"all", "any"}):
             raise RuleError("unsupported rule source, severity or match mode")
         for field in ("name", "category", "description", "remediation"):
             if not isinstance(rule[field], str) or not rule[field] or len(rule[field]) > 1000:
@@ -93,7 +95,7 @@ def validate_rule_pack(pack: object) -> dict[str, Any]:
                 raise RuleError("invalid condition schema")
             if not isinstance(condition["field"], str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_.]{0,127}", condition["field"]):
                 raise RuleError("invalid condition field path")
-            if condition["operator"] not in OPERATORS:
+            if not isinstance(condition["operator"], str) or condition["operator"] not in OPERATORS:
                 raise RuleError("unsupported condition operator")
             value = condition["value"]
             operator = condition["operator"]
