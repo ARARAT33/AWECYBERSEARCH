@@ -57,7 +57,10 @@ def _string_list(value: object, field: str, maximum: int = 256) -> list[str]:
 
 
 def validate_policy(policy: object, now: datetime | None = None, allow_expired_grace: bool = False) -> dict[str, Any]:
-    if not isinstance(policy, dict) or set(policy) not in {_ALLOWED_TOP, _ALLOWED_TOP | {"rules"}}:
+    if not isinstance(policy, dict):
+        raise PolicyError("policy fields do not match the supported schema")
+    keys = set(policy)
+    if keys != _ALLOWED_TOP and keys != (_ALLOWED_TOP | {"rules"}):
         raise PolicyError("policy fields do not match the supported schema")
     if policy["schema_version"] != "1.0":
         raise PolicyError("unsupported policy schema version")
