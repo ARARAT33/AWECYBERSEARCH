@@ -8,6 +8,16 @@ class AgentTests(unittest.TestCase):
     def test_other_device_rejected(self):
         state=AgentState(device_id="device-001",policy_version=0,policy=None,connected=False)
         with self.assertRaises(ValueError): apply_policy_snapshot(state,{"policy_id":"x","version":1,"selector":{"device_ids":["device-002"]}})
+    def test_group_policy_can_select_enrolled_group(self):
+        state=AgentState(device_id="device-007",policy_version=0,policy=None,connected=False,groups=("group:blue",),platform="linux")
+        policy={"policy_id":"blue-baseline","version":1,"selector":{"device_ids":[],"groups":["group:blue"],"platforms":["linux"]}}
+        self.assertEqual(apply_policy_snapshot(state,policy).policy_version,1)
+
+    def test_platform_mismatch_is_rejected(self):
+        state=AgentState(device_id="device-001",policy_version=0,policy=None,connected=False,platform="windows")
+        policy={"policy_id":"linux-only","version":1,"selector":{"device_ids":["device-001"],"groups":[],"platforms":["linux"]}}
+        with self.assertRaises(ValueError): apply_policy_snapshot(state,policy)
+
     def test_downgrade_rejected(self):
         state=AgentState(device_id="device-001",policy_version=3,policy={"version":3},connected=False)
         with self.assertRaises(ValueError): apply_policy_snapshot(state,{"policy_id":"x","version":2,"selector":{"device_ids":["device-001"]}})

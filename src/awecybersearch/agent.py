@@ -17,18 +17,25 @@ class AgentState:
     policy_version: int
     policy: dict[str, Any] | None
     connected: bool = False
+    groups: tuple[str, ...] = ()
+    platform: str | None = None
 
 
 def apply_policy_snapshot(state: AgentState, policy: dict[str, Any]) -> AgentState:
     selector = policy.get("selector", {})
     targets = selector.get("device_ids", [])
-    if state.device_id not in targets:
-        raise ValueError("policy does not explicitly select this device")
+    selected_groups = selector.get("groups", [])
+    selected = state.device_id in targets or bool(set(state.groups).intersection(selected_groups))
+    if not selected:
+        raise ValueError("policy does not explicitly select this device or one of its assigned groups")
+    platforms = selector.get("platforms", [])
+    if state.platform is not None and platforms and state.platform not in platforms:
+        raise ValueError("policy does not select this endpoint platform")
     version = policy.get("version")
     if not isinstance(version, int) or version <= state.policy_version:
         raise ValueError("policy version must advance monotonically")
     # Declarative data only: this function never executes commands or scripts.
-    return AgentState(state.device_id, version, dict(policy), state.connected)
+    return AgentState(state.device_id, version, dict(policy), state.connected, state.groups, state.platform)
 
 
 def should_sync(last_sync_epoch: float, now_epoch: float, interval_seconds: int) -> bool:
