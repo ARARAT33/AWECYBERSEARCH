@@ -110,6 +110,33 @@ class FleetStore:
                 )
         return valid
 
+    def rotate_device_token(self, actor: dict[str, Any], device_id: str, new_token: str) -> None:
+        row = self.connection.execute(
+            "SELECT resource_scope,active FROM devices WHERE device_id=?", (device_id,)
+        ).fetchone()
+        if row is None or row["active"] != 1:
+            raise FleetError("device is not active")
+        authorize(actor, "device:revoke", row["resource_scope"])
+        if not isinstance(new_token, str) or len(new_token) < 32 or len(new_token) > 512:
+            raise FleetError("replacement token must be a high-entropy secret of at least 32 characters")
+        digest = hashlib.sha256(new_token.encode("utf-8")).hexdigest()
+        with self.connection:
+            self.connection.execute("UPDATE devices SET token_hash=? WHERE device_id=?", (digest, device_id))
+            self._audit("device.credential_rotated", actor["role"], device_id, row["resource_scope"])
+
+    def move_device(self, actor: dict[str, Any], device_id: str, new_scope: str) -> None:
+        row = self.connection.execute(
+            "SELECT resource_scope,active FROM devices WHERE device_id=?", (device_id,)
+        ).fetchone()
+        if row is None or row["active"] != 1:
+            raise FleetError("device is not active")
+        authorize(actor, "device:move", row["resource_scope"])
+        if not isinstance(new_scope, str) or not re.fullmatch(r"(?:group|resource):[A-Za-z0-9._:-]{1,120}", new_scope):
+            raise FleetError("new scope must be an explicit group or resource identifier")
+        with self.connection:
+            self.connection.execute("UPDATE devices SET resource_scope=? WHERE device_id=?", (new_scope, device_id))
+            self._audit("device.scope_changed", actor["role"], device_id, new_scope)
+
     def publish_policy(self, actor: dict[str, Any], device_id: str, envelope: dict[str, Any]) -> None:
         row = self.connection.execute(
             "SELECT resource_scope,policy_version,active FROM devices WHERE device_id=?", (device_id,)
