@@ -75,11 +75,13 @@ On Windows, provide the exact files you want to monitor, such as application con
 The first fleet-control primitives are present:
 - Signed HMAC-SHA256 declarative policy packs with strict schema validation, expiry, monotonic versions and atomic local cache writes. Use a unique random key per device; never reuse one fleet-wide key.
 - Offline-first endpoint state: a device can retain its last valid cached policy while disconnected. Expired policies are rejected.
-- Scoped role-based access: owner, administrator, operator, security analyst, auditor and viewer roles with deny-by-default permissions.
-- HTTPS agent transport that verifies signed policy responses and caches only verified policy snapshots.
+- Scoped role-based access: owner, administrator, operator, security analyst, auditor and viewer roles with deny-by-default permissions; owner-controlled user-role assignments can be scoped to explicit groups.
+- SQLite fleet registry with hashed per-device bearer tokens, device enrollment/revocation, monotonic policy publication and immutable audit events.
+- Loopback-only controller API endpoint for enrolled agents to retrieve their signed policy; it does not expose an arbitrary command or remote terminal interface.
+- HTTPS agent transport that verifies signed policy responses and caches only verified policy snapshots; offline cache use is limited by the signed policy's explicit offline grace.
 - Integration registry for Windows/Linux endpoints, AWS/Azure/GCP, HTTPS websites, PostgreSQL/MySQL/SQL Server, Entra ID, Microsoft 365 and Google Workspace.
 
-The registry is currently a catalog and safety boundary, not a complete set of provider API adapters. The agent client is a protocol foundation, not yet an installed background service. See [Fleet Control Architecture](docs/fleet-control-architecture.md).
+The integration registry is currently a catalog and safety boundary, not a complete set of provider API adapters. The controller API is loopback-only and must sit behind a properly configured HTTPS reverse proxy for remote use. The agent client is a protocol foundation, not yet an installed background service; owner web sign-in/MFA, enrollment UI, device service installers and production key protection remain unfinished. See [Fleet Control Architecture](docs/fleet-control-architecture.md).
 
 ## Roadmap
 
