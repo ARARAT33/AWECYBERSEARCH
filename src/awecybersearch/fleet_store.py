@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from .rbac import authorize
+from .policy import validate_policy, PolicyError
 
 
 class FleetError(ValueError):
@@ -118,7 +119,11 @@ class FleetStore:
                 or not re.fullmatch(r"[0-9a-f]{64}", envelope["signature"])
                 or not isinstance(policy, dict)):
             raise FleetError("invalid signed policy metadata")
-        if policy.get("version", 0) <= row["policy_version"]:
+        try:
+            policy = validate_policy(policy)
+        except PolicyError as exc:
+            raise FleetError("policy failed schema or scope validation") from exc
+        if policy["version"] <= row["policy_version"]:
             raise FleetError("policy version must increase monotonically")
         selector = policy.get("selector", {})
         if device_id not in selector.get("device_ids", []):
