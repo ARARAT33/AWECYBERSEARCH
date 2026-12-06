@@ -15,6 +15,7 @@ from .reporting import write_json_report
 from .rule_runner import evaluate_event_files, RuleEvaluationError
 from .scanner import run_scan
 from .web_audit import WebAuditError, audit_https_headers
+from .database_audit import DatabaseAuditError, audit_sqlite_database
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -44,6 +45,10 @@ def build_parser() -> argparse.ArgumentParser:
     web_audit.add_argument("--url", required=True, help="single HTTPS URL to inspect")
     web_audit.add_argument("--allow-host", action="append", required=True, help="exact approved hostname; repeat as needed")
     web_audit.add_argument("--timeout", type=float, default=8.0)
+    db_audit = sub.add_parser("database-audit", help="inventory an explicitly approved SQLite database in read-only mode")
+    db_audit.add_argument("--database", required=True, metavar="FILE")
+    db_audit.add_argument("--allow-database", action="append", required=True, metavar="FILE", help="exact approved database path")
+    db_audit.add_argument("--timeout", type=float, default=5.0)
     baseline = sub.add_parser("integrity-baseline", help="create a SHA-256 baseline for selected files")
     baseline.add_argument("--output", required=True, metavar="FILE")
     baseline.add_argument("paths", nargs="+", metavar="PATH")
@@ -129,6 +134,14 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         print(json.dumps(report, indent=2, ensure_ascii=False))
         return 0 if not report["findings"] else 1
+    if args.command == "database-audit":
+        try:
+            report = audit_sqlite_database(args.database, args.allow_database, timeout_seconds=args.timeout)
+        except DatabaseAuditError as exc:
+            print(f"Database audit refused/failed: {exc}")
+            return 2
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return 0 if report["integrity_check"] == "ok" else 1
     if args.command == "integrity-baseline":
         count = create_baseline(args.paths, args.output)
         print(f"Saved SHA-256 baseline for {count} file(s): {Path(args.output).expanduser()}")
