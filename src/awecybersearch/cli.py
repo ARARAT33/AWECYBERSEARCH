@@ -14,6 +14,7 @@ from .integrity import create_baseline, verify_baseline
 from .reporting import write_json_report
 from .rule_runner import evaluate_event_files, RuleEvaluationError
 from .scanner import run_scan
+from .web_audit import WebAuditError, audit_https_headers
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -39,6 +40,10 @@ def build_parser() -> argparse.ArgumentParser:
     rules.add_argument("--events", required=True, metavar="FILE", help="normalized event batch JSON")
     rules.add_argument("--key-env", default="AWECYBER_RULE_SIGNING_KEY_HEX", metavar="ENV", help="environment variable containing the signing key as hex")
     rules.add_argument("--output", metavar="FILE", help="optional JSON findings report")
+    web_audit = sub.add_parser("web-audit", help="run a read-only HTTPS header audit on explicitly approved hosts")
+    web_audit.add_argument("--url", required=True, help="single HTTPS URL to inspect")
+    web_audit.add_argument("--allow-host", action="append", required=True, help="exact approved hostname; repeat as needed")
+    web_audit.add_argument("--timeout", type=float, default=8.0)
     baseline = sub.add_parser("integrity-baseline", help="create a SHA-256 baseline for selected files")
     baseline.add_argument("--output", required=True, metavar="FILE")
     baseline.add_argument("paths", nargs="+", metavar="PATH")
@@ -116,6 +121,14 @@ def main(argv: list[str] | None = None) -> int:
             server.server_close()
             store.close()
         return 0
+    if args.command == "web-audit":
+        try:
+            report = audit_https_headers(args.url, args.allow_host, args.timeout)
+        except WebAuditError as exc:
+            print(f"Web audit refused/failed: {exc}")
+            return 2
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return 0 if not report["findings"] else 1
     if args.command == "integrity-baseline":
         count = create_baseline(args.paths, args.output)
         print(f"Saved SHA-256 baseline for {count} file(s): {Path(args.output).expanduser()}")
