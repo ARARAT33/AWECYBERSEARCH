@@ -12,6 +12,11 @@ class CliTests(unittest.TestCase):
         self.assertEqual(args.database,"awecyber-fleet.db")
         self.assertEqual(args.port,8766)
 
+    def test_rules_evaluate_requires_pack_and_events(self):
+        args=build_parser().parse_args(["rules-evaluate","--pack","pack.json","--events","events.json"])
+        self.assertEqual(args.key_env,"AWECYBER_RULE_SIGNING_KEY_HEX")
+        self.assertEqual(args.command,"rules-evaluate")
+
     def test_serve_defaults_to_loopback(self):
         args = build_parser().parse_args(["serve"])
         self.assertEqual(args.host, "127.0.0.1")
