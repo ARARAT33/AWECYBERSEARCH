@@ -27,6 +27,8 @@ python -m venv .venv
 python -m pip install -e .
 awecyber check
 awecyber scan --json report.json
+# Audit one explicitly approved HTTPS website (read-only)
+awecyber web-audit --url https://example.org --allow-host example.org
 awecyber serve
 # Start the local fleet policy API (separate process)
 awecyber controller --database awecyber-fleet.db
@@ -68,6 +70,7 @@ On Windows, provide the exact files you want to monitor, such as application con
 - Read-only Windows Remote Desktop, Network Level Authentication and SMBv1 registry posture checks; unknown registry values are not treated as secure.
 - Safe local checks with bounded subprocess calls and timeouts.
 - JSON report export.
+- Read-only HTTPS website header audit for an exact owner-approved hostname, with normal TLS certificate verification, bounded response reads, same-host HTTPS redirect enforcement and no page-body storage.
 - Loopback-only dashboard and read-only scan endpoint.
 - CLI for checks, reports, dashboard and integrity monitoring.
 - Unit tests using only the Python standard library.
@@ -84,7 +87,7 @@ The first fleet-control primitives are present:
 - Integration registry and typed read-only connector contract for Windows/Linux endpoints, AWS/Azure/GCP, HTTPS websites, PostgreSQL/MySQL/SQL Server, Entra ID, Microsoft 365 and Google Workspace.
 - Owner-defined detection rules can be embedded in signed endpoint policies and evaluated locally with bounded conditions and safe operators; no executable rules, arbitrary expressions or regex execution.\n- Offline signed rule evaluator for normalized event batches, with signature verification, bounded input sizes, redacted event payloads and a CLI interface.
 
-Deployment ownership is explicit: `local` requires no controller or network service; `self_hosted` points to infrastructure operated by the owner; `user_managed_cloud` points only to a cloud endpoint chosen and operated by the owner. There is no default cloud URL, vendor account, mandatory cloud login, or background telemetry. `awecyber deployment init --mode local` writes a private local configuration; remote modes require an explicit HTTPS controller URL. The user can keep every endpoint fully local and disconnected.\n\nThe integration registry is currently a catalog and safety boundary, not a complete set of provider API adapters. The controller API can be started with the controller command; it is loopback-only and must sit behind a properly configured HTTPS reverse proxy for remote use. The agent client is a protocol foundation, not yet an installed background service; owner web sign-in/MFA, enrollment UI, device service installers and production key protection remain unfinished. See [Fleet Control Architecture](docs/fleet-control-architecture.md) and the [Owner-Controlled Deployment Guide](docs/owner-controlled-deployment.md).
+Deployment ownership is explicit: `local` requires no controller or network service; `self_hosted` points to infrastructure operated by the owner; `user_managed_cloud` points only to a cloud endpoint chosen and operated by the owner. There is no default cloud URL, vendor account, mandatory cloud login, or background telemetry. `awecyber deployment init --mode local` writes a private local configuration; remote modes require an explicit HTTPS controller URL. The user can keep every endpoint fully local and disconnected.\n\nThe integration registry is currently a catalog and safety boundary, not a complete set of provider API adapters. The controller API can be started with the controller command; it is loopback-only and must sit behind a properly configured HTTPS reverse proxy for remote use. The agent client is a protocol foundation, not yet an installed background service; owner web sign-in/MFA, enrollment UI, device service installers and production key protection remain unfinished. See [Fleet Control Architecture](docs/fleet-control-architecture.md), the [Owner-Controlled Deployment Guide](docs/owner-controlled-deployment.md), and the [Web Audit Guide](docs/web-audit.md).
 
 ## Roadmap
 
