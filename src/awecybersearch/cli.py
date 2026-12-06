@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 from .dashboard import create_server
@@ -11,6 +12,7 @@ from .deployment import load_config, write_config
 from .fleet_store import FleetStore
 from .integrity import create_baseline, verify_baseline
 from .reporting import write_json_report
+from .rule_runner import evaluate_event_files, RuleEvaluationError
 from .scanner import run_scan
 
 
@@ -32,6 +34,11 @@ def build_parser() -> argparse.ArgumentParser:
     deployment.add_argument("--mode", choices=("local", "self_hosted", "user_managed_cloud"), default="local")
     deployment.add_argument("--controller-url", default=None, metavar="HTTPS_URL")
     deployment.add_argument("--sync-interval", type=int, default=300, metavar="SECONDS")
+    rules = sub.add_parser("rules-evaluate", help="evaluate a signed rule pack against a bounded offline JSON event batch")
+    rules.add_argument("--pack", required=True, metavar="FILE", help="signed rule pack JSON")
+    rules.add_argument("--events", required=True, metavar="FILE", help="normalized event batch JSON")
+    rules.add_argument("--key-env", default="AWECYBER_RULE_SIGNING_KEY_HEX", metavar="ENV", help="environment variable containing the signing key as hex")
+    rules.add_argument("--output", metavar="FILE", help="optional JSON findings report")
     baseline = sub.add_parser("integrity-baseline", help="create a SHA-256 baseline for selected files")
     baseline.add_argument("--output", required=True, metavar="FILE")
     baseline.add_argument("paths", nargs="+", metavar="PATH")
@@ -55,6 +62,27 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"Report written to {Path(args.json).expanduser()}")
             else:
                 print(output)
+        return 0
+    if args.command == "rules-evaluate":
+        encoded_key = os.environ.get(args.key_env, "")
+        try:
+            signing_key = bytes.fromhex(encoded_key)
+        except ValueError:
+            raise SystemExit(f"{args.key_env} must contain a hexadecimal signing key")
+        if len(signing_key) < 32:
+            raise SystemExit(f"{args.key_env} must contain at least 32 bytes (64 hexadecimal characters)")
+        try:
+            result = evaluate_event_files(args.pack, args.events, signing_key)
+        except RuleEvaluationError as exc:
+            raise SystemExit(str(exc)) from exc
+        output = json.dumps(result, indent=2, ensure_ascii=False)
+        if args.output:
+            target = Path(args.output).expanduser()
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(output + "\n", encoding="utf-8")
+            print(f"Rule evaluation report written to {target}")
+        else:
+            print(output)
         return 0
     if args.command == "deployment":
         if args.action == "init":
