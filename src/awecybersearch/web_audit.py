@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
 import ssl
 
 @dataclass(frozen=True)
@@ -43,7 +43,7 @@ def audit_https_headers(url: str, approved_hosts: list[str], timeout: float = 8.
     if timeout < 1 or timeout > 20:
         raise WebAuditError("timeout must be between 1 and 20 seconds")
     request = Request(url, headers={"User-Agent": "AWECYBERSEARCH-ReadOnly-Audit/0.1", "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1"}, method="GET")
-    opener = build_opener(ssl.create_default_context(), _SameHostHTTPSRedirect(host))
+    opener = build_opener(HTTPSHandler(context=ssl.create_default_context()), _SameHostHTTPSRedirect(host))
     try:
         with opener.open(request, timeout=timeout) as response:
             status = int(response.status)
